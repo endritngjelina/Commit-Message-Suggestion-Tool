@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Commit Message Suggestion Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #007AFF;
+            --primary-dark: #0056CC;
+            --secondary: #5856D6;
+            --success: #34C759;
+            --warning: #FF9500;
+            --danger: #FF3B30;
+            --background: #F2F2F7;
+            --surface: #FFFFFF;
+            --surface-secondary: #F9F9FB;
+            --text-primary: #1D1D1F;
+            --text-secondary: #86868B;
+            --border: #D1D1D6;
+            --shadow: rgba(0, 0, 0, 0.1);
+            --glass: rgba(255, 255, 255, 0.8);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, var(--background) 0%, #E5E5EA 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            padding: 2rem;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 32px var(--shadow);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 400;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .panel {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px var(--shadow);
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .panel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px var(--shadow);
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .panel-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 0.75rem;
+            opacity: 0.8;
+        }
+
+        .panel-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .textarea {
+            width: 100%;
+            min-height: 300px;
+            padding: 1rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            background: var(--surface-secondary);
+            color: var(--text-primary);
+            resize: vertical;
+            transition: all 0.3s ease;
+        }
+
+        .textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1);
+        }
+
+        .controls {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 20px var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .control-label {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .slider-container {
+            position: relative;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 122, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 16px rgba(0, 122, 255, 0.4);
+        }
+
+        .slider-value {
+            position: absolute;
+            right: 0;
+            top: -2rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--primary);
+            background: var(--surface);
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .select {
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: var(--surface);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1);
+        }
+
+        .button {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            min-height: 52px;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 122, 255, 0.3);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .suggestions {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .suggestion-item {
+            background: var(--surface-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .suggestion-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .suggestion-item:hover {
+            border-color: var(--primary);
+            background: var(--surface);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px var(--shadow);
+        }
+
+        .suggestion-message {
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .suggestion-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .suggestion-type {
+            background: var(--primary);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .copy-button {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 0.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 500;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .suggestion-item:hover .copy-button {
+            opacity: 1;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .stat-item {
+            background: var(--surface-secondary);
+            padding: 1rem;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--surface);
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--success);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Commit Message Suggestion Tool</h1>
+            <p>Intelligent commit message generation based on your code changes</p>
+        </header>
+
+        <div class="main-grid">
+            <div class="panel">
+                <div class="panel-header">
+                    <svg class="panel-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z" />
+                    </svg>
+                    <h2 class="panel-title">Git Diff Input</h2>
+                </div>
+                <textarea 
+                    id="diffInput" 
+                    class="textarea" 
+                    placeholder="Paste your git diff here...
+
+Example:
+diff --git a/src/components/Button.js b/src/components/Button.js
+index 1234567..abcdefg 100644
+--- a/src/components/Button.js
++++ b/src/components/Button.js
+@@ -1,10 +1,15 @@
+ import React from 'react';
+ 
+-const Button = ({ children, onClick }) => {
++const Button = ({ children, onClick, variant = 'primary' }) => {
+   return (
+-    <button onClick={onClick}>
++    <button 
++      onClick={onClick}
++      className={`btn btn-${variant}`}
++    >
+       {children}
+     </button>
+   );
+ };
+ 
+ export default Button;"
+                ></textarea>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <svg class="panel-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M17,7H22V17H17V19A1,1 0 0,0 18,20H20V22H17.5C16.95,22 16,21.55 16,21C16,21.55 15.05,22 14.5,22H12V20H14A1,1 0 0,0 15,19V5A1,1 0 0,0 14,4H12V2H14.5C15.05,2 16,2.45 16,3C16,2.45 16.95,2 17.5,2H20V4H18A1,1 0 0,0 17,5V7M2,7H13V9H4V15H13V17H2V7M20,9H17V15H20V9M15,13V11H4V13H15Z" />
+                    </svg>
+                    <h2 class="panel-title">Generated Suggestions</h2>
+                </div>
+                <div id="suggestions" class="suggestions-content">
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19,3H5C3.9,3 3,3.9 3,5V19C3,20.1 3.9,21 5,21H19C20.1,21 21,20.1 21,19V5C21,3.9 20.1,3 19,3M19,19H5V5H19V19Z" />
+                        </svg>
+                        <h3>No suggestions yet</h3>
+                        <p>Paste a git diff and click "Generate Suggestions" to get started</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label class="control-label">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 0.5rem;">
+                            <path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8Z" />
+                        </svg>
+                        Descriptive Level
+                    </label>
+                    <div class="slider-container">
+                        <input type="range" class="slider" id="descriptiveSlider" min="1" max="10" value="5">
+                        <span class="slider-value" id="descriptiveValue">5</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 0.5rem;">
+                            <path d="M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4M13,9H11V7H13M13,17H11V11H13V17Z" />
+                        </svg>
+                        Casual Tone
+                    </label>
+                    <div class="slider-container">
+                        <input type="range" class="slider" id="casualSlider" min="1" max="10" value="5">
+                        <span class="slider-value" id="casualValue">5</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 0.5rem;">
+                            <path d="M5,16L3,5H1V3H4L6,14L7,18H19V16H8L7,15H19L22,8H6L5.5,6H23V4H4L5,16Z" />
+                        </svg>
+                        Epic Level
+                    </label>
+                    <div class="slider-container">
+                        <input type="range" class="slider" id="epicSlider" min="1" max="10" value="5">
+                        <span class="slider-value" id="epicValue">5</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 0.5rem;">
+                            <path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8Z" />
+                        </svg>
+                        Commit Type
+                    </label>
+                    <select class="select" id="commitType">
+                        <option value="auto">Auto-detect</option>
+                        <option value="feat">feat: New feature</option>
+                        <option value="fix">fix: Bug fix</option>
+                        <option value="docs">docs: Documentation</option>
+                        <option value="style">style: Formatting</option>
+                        <option value="refactor">refactor: Code refactor</option>
+                        <option value="test">test: Adding tests</option>
+                        <option value="chore">chore: Maintenance</option>
+                        <option value="perf">perf: Performance</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 0.5rem;">
+                            <path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8Z" />
+                        </svg>
+                        Max Length
+                    </label>
+                    <select class="select" id="maxLength">
+                        <option value="50">50 characters</option>
+                        <option value="72" selected>72 characters</option>
+                        <option value="100">100 characters</option>
+                        <option value="unlimited">Unlimited</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 0.5rem;">
+                            <path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8Z" />
+                        </svg>
+                        Include Scope
+                    </label>
+                    <select class="select" id="includeScope">
+                        <option value="auto" selected>Auto-detect</option>
+                        <option value="always">Always include</option>
+                        <option value="never">Never include</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="button" id="generateBtn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M17,12C17,17.55 12.16,19.5 12,19.5C11.84,19.5 7,17.55 7,12C7,8.47 9.47,6 12,6C14.53,6 17,8.47 17,12M12,9A1.5,1.5 0 0,0 10.5,10.5A1.5,1.5 0 0,0 12,12A1.5,1.5 0 0,0 13.5,10.5A1.5,1.5 0 0,0 12,9M12,2L13.09,8.26L22,9L13.09,9.74L12,16L10.91,9.74L2,9L10.91,8.26L12,2Z" />
+                </svg>
+                Generate Suggestions
+            </button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <span class="stat-value" id="linesChanged">0</span>
+                <span class="stat-label">Lines Changed</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="filesModified">0</span>
+                <span class="stat-label">Files Modified</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="suggestionsGenerated">0</span>
+                <span class="stat-label">Suggestions</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="lastGenerated">Never</span>
+                <span class="stat-label">Last Generated</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        class CommitMessageGenerator {
+            constructor() {
+                this.initializeElements();
+                this.bindEvents();
+                this.loadSettings();
+            }
+
+            initializeElements() {
+                this.diffInput = document.getElementById('diffInput');
+                this.suggestionsContainer = document.getElementById('suggestions');
+                this.generateBtn = document.getElementById('generateBtn');
+                this.toast = document.getElementById('toast');
+                
+                // Sliders
+                this.descriptiveSlider = document.getElementById('descriptiveSlider');
+                this.casualSlider = document.getElementById('casualSlider');
+                this.epicSlider = document.getElementById('epicSlider');
+                
+                // Controls
+                this.commitType = document.getElementById('commitType');
+                this.maxLength = document.getElementById('maxLength');
+                this.includeScope = document.getElementById('includeScope');
+                
+                // Stats
+                this.linesChangedStat = document.getElementById('linesChanged');
+                this.filesModifiedStat = document.getElementById('filesModified');
+                this.suggestionsStat = document.getElementById('suggestionsGenerated');
+                this.lastGeneratedStat = document.getElementById('lastGenerated');
+            }
+
+            bindEvents() {
+                this.generateBtn.addEventListener('click', () => this.generateSuggestions());
+                this.diffInput.addEventListener('input', () => this.updateStats());
+                
+                // Slider value updates
+                this.descriptiveSlider.addEventListener('input', (e) => {
+                    document.getElementById('descriptiveValue').textContent = e.target.value;
+                    this.saveSettings();
+                });
+                
+                this.casualSlider.addEventListener('input', (e) => {
+                    document.getElementById('casualValue').textContent = e.target.value;
+                    this.saveSettings();
+                });
+                
+                this.epicSlider.addEventListener('input', (e) => {
+                    document.getElementById('epicValue').textContent = e.target.value;
+                    this.saveSettings();
+                });
+
+                // Control changes
+                [this.commitType, this.maxLength, this.includeScope].forEach(control => {
+                    control.addEventListener('change', () => this.saveSettings());
+                });
+            }
+
+            parseDiff(diff) {
+                const lines = diff.split('\n');
+                const files = new Set();
+                let linesChanged = 0;
+                let additions = 0;
+                let deletions = 0;
+                const changes = [];
+
+                lines.forEach(line => {
+                    if (line.startsWith('diff --git')) {
+                        const match = line.match(/diff --git a\/(.+) b\/(.+)/);
+                        if (match) files.add(match[2]);
+                    } else if (line.startsWith('+') && !line.startsWith('+++')) {
+                        linesChanged++;
+                        additions++;
+                        changes.push({ type: 'addition', content: line.substring(1) });
+                    } else if (line.startsWith('-') && !line.startsWith('---')) {
+                        linesChanged++;
+                        deletions++;
+                        changes.push({ type: 'deletion', content: line.substring(1) });
+                    }
+                });
+
+                return {
+                    files: Array.from(files),
+                    linesChanged,
+                    additions,
+                    deletions,
+                    changes
+                };
+            }
+
+            detectCommitType(diffData) {
+                const { files, changes } = diffData;
+                
+                // Test files
+                if (files.some(f => f.includes('test') || f.includes('spec'))) {
+                    return 'test';
+                }
+                
+                // Documentation
+                if (files.some(f => f.includes('README') || f.includes('.md') || f.includes('doc'))) {
+                    return 'docs';
+                }
+                
+                // Configuration files
+                if (files.some(f => f.includes('config') || f.includes('.json') || f.includes('.yml') || f.includes('.yaml'))) {
+                    return 'chore';
+                }
+                
+                // Style files
+                if (files.some(f => f.includes('.css') || f.includes('.scss') || f.includes('.less'))) {
+                    return 'style';
+                }
+                
+                // Performance keywords
+                const perfKeywords = ['performance', 'optimize', 'cache', 'speed', 'benchmark'];
+                if (changes.some(c => perfKeywords.some(k => c.content.toLowerCase().includes(k)))) {
+                    return 'perf';
+                }
+                
+                // Bug fix keywords
+                const bugKeywords = ['fix', 'bug', 'error', 'issue', 'problem', 'crash'];
+                if (changes.some(c => bugKeywords.some(k => c.content.toLowerCase().includes(k)))) {
+                    return 'fix';
+                }
+                
+                // Refactor keywords
+                const refactorKeywords = ['refactor', 'restructure', 'reorganize', 'cleanup'];
+                if (changes.some(c => refactorKeywords.some(k => c.content.toLowerCase().includes(k)))) {
+                    return 'refactor';
+                }
+                
+                return 'feat'; // Default to feature
+            }
+
+            generateCommitMessages(diffData, settings) {
+                const { files, linesChanged, additions, deletions } = diffData;
+                const suggestions = [];
+                
+                const commitType = settings.commitType === 'auto' ? 
+                    this.detectCommitType(diffData) : settings.commitType;
+                
+                const scope = this.detectScope(files, settings.includeScope);
+                const scopeStr = scope ? `(${scope})` : '';
+                
+                // Generate different styles based on sliders
+                const descriptive = parseInt(settings.descriptive);
+                const casual = parseInt(settings.casual);
+                const epic = parseInt(settings.epic);
+                
+                // Professional/Conventional
+                suggestions.push({
+                    message: this.generateConventionalMessage(commitType, scopeStr, files, diffData, descriptive),
+                    type: 'Conventional',
+                    style: 'professional'
+                });
+                
+                // Descriptive based on slider
+                if (descriptive >= 7) {
+                    suggestions.push({
+                        message: this.generateDetailedMessage(commitType, scopeStr, files, diffData),
+                        type: 'Detailed',
+                        style: 'descriptive'
+                    });
+                }
+                
+                // Casual based on slider
+                if (casual >= 6) {
+                    suggestions.push({
+                        message: this.generateCasualMessage(files, diffData, casual),
+                        type: 'Casual',
+                        style: 'casual'
+                    });
+                }
+                
+                // Epic based on slider
+                if (epic >= 7) {
+                    suggestions.push({
+                        message: this.generateEpicMessage(commitType, files, diffData, epic),
+                        type: 'Epic',
+                        style: 'epic'
+                    });
+                }
+                
+                // Short and sweet
+                suggestions.push({
+                    message: this.generateShortMessage(commitType, scopeStr, files),
+                    type: 'Concise',
+                    style: 'minimal'
+                });
+                
+                // Filter by max length
+                const maxLen = settings.maxLength === 'unlimited' ? Infinity : parseInt(settings.maxLength);
+                return suggestions
+                    .filter(s => s.message.length <= maxLen)
+                    .slice(0, 6); // Limit to 6 suggestions
+            }
+
+            generateConventionalMessage(type, scope, files, diffData) {
+                const mainFile = this.getMainFile(files);
+                const action = this.getActionWord(type, diffData);
+                
+                if (files.length === 1) {
+                    return `${type}${scope}: ${action} ${this.getFileDescription(mainFile)}`;
+                } else {
+                    return `${type}${scope}: ${action} ${files.length} files`;
+                }
+            }
+
+            generateDetailedMessage(type, scope, files, diffData) {
+                const { additions, deletions } = diffData;
+                const mainFile = this.getMainFile(files);
+                const details = [];
+                
+                if (additions > 0) details.push(`+${additions}`);
+                if (deletions > 0) details.push(`-${deletions}`);
+                
+                const changeStr = details.length > 0 ? ` (${details.join(', ')})` : '';
+                const action = this.getActionWord(type, diffData);
+                
+                return `${type}${scope}: ${action} ${this.getFileDescription(mainFile)}${changeStr}`;
+            }
+
+            generateCasualMessage(files, diffData, casualLevel) {
+                const casualPrefixes = [
+                    "✨", "🚀", "🔧", "💫", "⚡", "🎉", "🛠️", "💪"
+                ];
+                const casualActions = [
+                    "whipped up", "cranked out", "polished", "tweaked", "massaged", 
+                    "fine-tuned", "spruced up", "overhauled"
+                ];
+                
+                const prefix = casualLevel >= 8 ? casualPrefixes[Math.floor(Math.random() * casualPrefixes.length)] + " " : "";
+                const action = casualActions[Math.floor(Math.random() * casualActions.length)];
+                const target = files.length === 1 ? this.getFileDescription(files[0]) : `${files.length} files`;
+                
+                return `${prefix}${action} ${target}`;
+            }
+
+            generateEpicMessage(type, files, diffData, epicLevel) {
+                const epicAdjectives = [
+                    "legendary", "magnificent", "revolutionary", "groundbreaking", 
+                    "phenomenal", "extraordinary", "monumental", "spectacular"
+                ];
+                const epicActions = [
+                    "unleashes", "forges", "architects", "engineers", "crafts", 
+                    "orchestrates", "manifests", "conjures"
+                ];
+                
+                const adj = epicAdjectives[Math.floor(Math.random() * epicAdjectives.length)];
+                const action = epicActions[Math.floor(Math.random() * epicActions.length)];
+                const target = this.getFileDescription(this.getMainFile(files));
+                
+                if (epicLevel >= 9) {
+                    return `🌟 ${adj} commit ${action} ${target} 🌟`;
+                } else {
+                    return `${adj} ${type}: ${action} ${target}`;
+                }
+            }
+
+            generateShortMessage(type, scope, files) {
+                const action = type === 'feat' ? 'add' : type === 'fix' ? 'fix' : 'update';
+                const target = this.getFileDescription(this.getMainFile(files));
+                return `${type}${scope}: ${action} ${target}`;
+            }
+
+            getMainFile(files) {
+                return files[0] || 'files';
+            }
+
+            getFileDescription(filename) {
+                const parts = filename.split('/');
+                const file = parts[parts.length - 1];
+                const name = file.split('.')[0];
+                return name.replace(/[-_]/g, ' ');
+            }
+
+            getActionWord(type, diffData) {
+                const actions = {
+                    'feat': ['add', 'implement', 'introduce', 'create'],
+                    'fix': ['fix', 'resolve', 'correct', 'repair'],
+                    'docs': ['update', 'improve', 'enhance', 'revise'],
+                    'style': ['format', 'style', 'polish', 'cleanup'],
+                    'refactor': ['refactor', 'restructure', 'reorganize', 'optimize'],
+                    'test': ['add', 'update', 'improve', 'enhance'],
+                    'chore': ['update', 'maintain', 'configure', 'setup'],
+                    'perf': ['optimize', 'improve', 'enhance', 'boost']
+                };
+                
+                const typeActions = actions[type] || actions['feat'];
+                return typeActions[Math.floor(Math.random() * typeActions.length)];
+            }
+
+            detectScope(files, includeScopeOption) {
+                if (includeScopeOption === 'never') return null;
+                
+                const commonScopes = [];
+                files.forEach(file => {
+                    const parts = file.split('/');
+                    if (parts.length > 1) {
+                        if (parts[0] === 'src' && parts.length > 2) {
+                            commonScopes.push(parts[1]);
+                        } else if (parts[0] !== 'src') {
+                            commonScopes.push(parts[0]);
+                        }
+                    }
+                });
+                
+                if (commonScopes.length === 0) return null;
+                
+                // Find most common scope
+                const scopeCounts = {};
+                commonScopes.forEach(scope => {
+                    scopeCounts[scope] = (scopeCounts[scope] || 0) + 1;
+                });
+                
+                const mostCommon = Object.keys(scopeCounts).reduce((a, b) => 
+                    scopeCounts[a] > scopeCounts[b] ? a : b
+                );
+                
+                return mostCommon;
+            }
+
+            async generateSuggestions() {
+                const diff = this.diffInput.value.trim();
+                if (!diff) {
+                    this.showToast('Please paste a git diff first', 'warning');
+                    return;
+                }
+
+                this.setLoading(true);
+
+                try {
+                    const diffData = this.parseDiff(diff);
+                    
+                    if (diffData.files.length === 0) {
+                        throw new Error('No files detected in diff');
+                    }
+
+                    const settings = this.getSettings();
+                    const suggestions = this.generateCommitMessages(diffData, settings);
+                    
+                    this.displaySuggestions(suggestions);
+                    this.updateAllStats(diffData, suggestions);
+                    this.showToast(`Generated ${suggestions.length} suggestions!`);
+                    
+                } catch (error) {
+                    this.showToast(`Error: ${error.message}`, 'error');
+                    console.error('Generation error:', error);
+                } finally {
+                    this.setLoading(false);
+                }
+            }
+
+            displaySuggestions(suggestions) {
+                if (suggestions.length === 0) {
+                    this.suggestionsContainer.innerHTML = `
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z" />
+                            </svg>
+                            <h3>No suggestions generated</h3>
+                            <p>Try adjusting your settings or check your diff format</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const suggestionsHtml = suggestions.map((suggestion, index) => `
+                    <div class="suggestion-item" onclick="app.selectSuggestion('${suggestion.message.replace(/'/g, "\\'")}')">
+                        <div class="suggestion-message">${this.escapeHtml(suggestion.message)}</div>
+                        <div class="suggestion-meta">
+                            <span class="suggestion-type" style="background: ${this.getTypeColor(suggestion.style)}">${suggestion.type}</span>
+                            <span>${suggestion.message.length} chars</span>
+                            <button class="copy-button" onclick="event.stopPropagation(); app.copyToClipboard('${suggestion.message.replace(/'/g, "\\'")}')">
+                                Copy
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+                this.suggestionsContainer.innerHTML = suggestionsHtml;
+            }
+
+            getTypeColor(style) {
+                const colors = {
+                    'professional': '#007AFF',
+                    'descriptive': '#5856D6', 
+                    'casual': '#FF9500',
+                    'epic': '#FF3B30',
+                    'minimal': '#34C759'
+                };
+                return colors[style] || '#007AFF';
+            }
+
+            selectSuggestion(message) {
+                this.copyToClipboard(message);
+                this.showToast('Commit message copied to clipboard!');
+            }
+
+            async copyToClipboard(text) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch (err) {
+                    // Fallback for older browsers
+                    const textArea = document.createElement('textarea');
+                    textArea.value = text;
+                    document.body.appendChild(textArea);
+                    textArea.focus();
+                    textArea.select();
+                    try {
+                        document.execCommand('copy');
+                        return true;
+                    } catch (fallbackErr) {
+                        console.error('Clipboard copy failed:', fallbackErr);
+                        return false;
+                    } finally {
+                        document.body.removeChild(textArea);
+                    }
+                }
+            }
+
+            updateStats() {
+                if (!this.diffInput.value.trim()) {
+                    this.linesChangedStat.textContent = '0';
+                    this.filesModifiedStat.textContent = '0';
+                    return;
+                }
+
+                try {
+                    const diffData = this.parseDiff(this.diffInput.value);
+                    this.linesChangedStat.textContent = diffData.linesChanged;
+                    this.filesModifiedStat.textContent = diffData.files.length;
+                } catch (error) {
+                    // Ignore parsing errors during typing
+                }
+            }
+
+            updateAllStats(diffData, suggestions) {
+                this.linesChangedStat.textContent = diffData.linesChanged;
+                this.filesModifiedStat.textContent = diffData.files.length;
+                this.suggestionsStat.textContent = suggestions.length;
+                this.lastGeneratedStat.textContent = new Date().toLocaleTimeString();
+            }
+
+            setLoading(loading) {
+                if (loading) {
+                    this.generateBtn.disabled = true;
+                    this.generateBtn.innerHTML = `
+                        <div class="loading"></div>
+                        Generating...
+                    `;
+                } else {
+                    this.generateBtn.disabled = false;
+                    this.generateBtn.innerHTML = `
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M17,12C17,17.55 12.16,19.5 12,19.5C11.84,19.5 7,17.55 7,12C7,8.47 9.47,6 12,6C14.53,6 17,8.47 17,12M12,9A1.5,1.5 0 0,0 10.5,10.5A1.5,1.5 0 0,0 12,12A1.5,1.5 0 0,0 13.5,10.5A1.5,1.5 0 0,0 12,9M12,2L13.09,8.26L22,9L13.09,9.74L12,16L10.91,9.74L2,9L10.91,8.26L12,2Z" />
+                        </svg>
+                        Generate Suggestions
+                    `;
+                }
+            }
+
+            showToast(message, type = 'success') {
+                this.toast.textContent = message;
+                this.toast.className = `toast ${type}`;
+                this.toast.classList.add('show');
+                
+                setTimeout(() => {
+                    this.toast.classList.remove('show');
+                }, 3000);
+            }
+
+            getSettings() {
+                return {
+                    descriptive: this.descriptiveSlider.value,
+                    casual: this.casualSlider.value,
+                    epic: this.epicSlider.value,
+                    commitType: this.commitType.value,
+                    maxLength: this.maxLength.value,
+                    includeScope: this.includeScope.value
+                };
+            }
+
+            saveSettings() {
+                const settings = this.getSettings();
+                // In a real app, you'd save to localStorage, but we can't use it here
+                // localStorage.setItem('commitToolSettings', JSON.stringify(settings));
+            }
+
+            loadSettings() {
+                // In a real app, you'd load from localStorage
+                // const saved = localStorage.getItem('commitToolSettings');
+                // if (saved) {
+                //     const settings = JSON.parse(saved);
+                //     // Apply saved settings
+                // }
+                
+                // Update slider displays
+                document.getElementById('descriptiveValue').textContent = this.descriptiveSlider.value;
+                document.getElementById('casualValue').textContent = this.casualSlider.value;
+                document.getElementById('epicValue').textContent = this.epicSlider.value;
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+
+        // Initialize the application
+        const app = new CommitMessageGenerator();
+
+        // Demo functionality - populate with sample diff
+        document.addEventListener('DOMContentLoaded', () => {
+            const sampleDiff = `diff --git a/src/components/UserProfile.jsx b/src/components/UserProfile.jsx
+index 1234567..abcdefg 100644
+--- a/src/components/UserProfile.jsx
++++ b/src/components/UserProfile.jsx
+@@ -1,10 +1,25 @@
+ import React, { useState } from 'react';
++import { validateEmail } from '../utils/validation';
++import { updateUserProfile } from '../api/users';
+ 
+-const UserProfile = ({ user }) => {
++const UserProfile = ({ user, onUpdate }) => {
++  const [isEditing, setIsEditing] = useState(false);
++  const [formData, setFormData] = useState({
++    name: user.name,
++    email: user.email
++  });
++
++  const handleSubmit = async (e) => {
++    e.preventDefault();
++    if (!validateEmail(formData.email)) {
++      alert('Invalid email address');
++      return;
++    }
++    
++    try {
++      await updateUserProfile(user.id, formData);
++      onUpdate(formData);
++      setIsEditing(false);
++    } catch (error) {
++      console.error('Failed to update profile:', error);
++    }
++  };
++
+   return (
+     <div className="user-profile">
+-      <h2>{user.name}</h2>
+-      <p>{user.email}</p>
++      {isEditing ? (
++        <form onSubmit={handleSubmit}>
++          <input
++            type="text"
++            value={formData.name}
++            onChange={(e) => setFormData({...formData, name: e.target.value})}
++          />
++          <input
++            type="email"
++            value={formData.email}
++            onChange={(e) => setFormData({...formData, email: e.target.value})}
++          />
++          <button type="submit">Save</button>
++          <button type="button" onClick={() => setIsEditing(false)}>Cancel</button>
++        </form>
++      ) : (
++        <div>
++          <h2>{user.name}</h2>
++          <p>{user.email}</p>
++          <button onClick={() => setIsEditing(true)}>Edit Profile</button>
++        </div>
++      )}
+     </div>
+   );
+ };`;
+
+            // Add sample diff button
+            const diffTextarea = document.getElementById('diffInput');
+            const loadSampleBtn = document.createElement('button');
+            loadSampleBtn.textContent = '📋 Load Sample Diff';
+            loadSampleBtn.className = 'button';
+            loadSampleBtn.style.marginTop = '1rem';
+            loadSampleBtn.style.fontSize = '0.9rem';
+            loadSampleBtn.style.padding = '0.75rem 1.5rem';
+            loadSampleBtn.onclick = () => {
+                diffTextarea.value = sampleDiff;
+                app.updateStats();
+                app.showToast('Sample diff loaded! Click "Generate Suggestions" to try it out.');
+            };
+            
+            diffTextarea.parentNode.appendChild(loadSampleBtn);
+        });
+    </script>
+</body>
+</html>
