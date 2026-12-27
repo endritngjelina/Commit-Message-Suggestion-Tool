@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Commit Message Suggestion Tool</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1a73e8;
+            --primary-dark: #0d47a1;
+            --secondary: #4285f4;
+            --success: #0f9d58;
+            --warning: #f4b400;
+            --danger: #db4437;
+            --background: #f8f9fa;
+            --surface: #ffffff;
+            --surface-secondary: #f1f3f4;
+            --text-primary: #202124;
+            --text-secondary: #5f6368;
+            --border: #dadce0;
+            --shadow: rgba(60, 64, 67, 0.3);
+            --glass: rgba(255, 255, 255, 0.8);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, var(--background) 0%, #e8eaed 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            padding: 2.5rem;
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--success), var(--warning), var(--danger));
+            z-index: 1;
+        }
+
+        .header h1 {
+            font-size: 2.75rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.75rem;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            font-weight: 400;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .panel {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--border);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .panel:hover::before {
+            opacity: 1;
+        }
+
+        .panel:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.12);
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .panel-icon {
+            width: 28px;
+            height: 28px;
+            margin-right: 0.75rem;
+            color: var(--primary);
+            background: rgba(26, 115, 232, 0.1);
+            padding: 6px;
+            border-radius: 8px;
+        }
+
+        .panel-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .textarea {
+            width: 100%;
+            min-height: 320px;
+            padding: 1.25rem;
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            font-family: 'Roboto Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            background: var(--surface-secondary);
+            color: var(--text-primary);
+            resize: vertical;
+            transition: var(--transition);
+        }
+
+        .textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15);
+        }
+
+        .controls {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--border);
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.75rem;
+            margin-bottom: 2rem;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .control-label {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .control-label i {
+            margin-right: 0.75rem;
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+
+        .slider-container {
+            position: relative;
+            padding-top: 1.25rem;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(26, 115, 232, 0.4);
+            transition: var(--transition);
+            border: 3px solid white;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            box-shadow: 0 4px 12px rgba(26, 115, 232, 0.5);
+        }
+
+        .slider-value {
+            position: absolute;
+            right: 0;
+            top: 0;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--primary);
+            background: rgba(26, 115, 232, 0.1);
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+        }
+
+        .select {
+            padding: 0.85rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            background: var(--surface);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15);
+        }
+
+        .button {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            padding: 1.25rem 2.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            min-height: 56px;
+            width: 100%;
+            box-shadow: 0 4px 16px rgba(26, 115, 232, 0.3);
+        }
+
+        .button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(26, 115, 232, 0.4);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .suggestions {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--border);
+        }
+
+        .suggestions-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .suggestions-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .suggestions-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .action-button {
+            background: var(--surface-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .action-button:hover {
+            background: var(--border);
+        }
+
+        .suggestions-container {
+            display: grid;
+            gap: 1.25rem;
+        }
+
+        .suggestion-item {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .suggestion-item:hover {
+            border-color: var(--primary);
+            background: var(--surface-secondary);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .suggestion-message {
+            font-family: 'Roboto Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            line-height: 1.4;
+        }
+
+        .suggestion-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .suggestion-type {
+            background: var(--primary);
+            color: white;
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .copy-button {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .copy-button:hover {
+            background: #0d8045;
+            transform: scale(1.05);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1.25rem;
+            margin-top: 2rem;
+        }
+
+        .stat-item {
+            background: var(--surface);
+            padding: 1.5rem;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+            transition: var(--transition);
+        }
+
+        .stat-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 22px;
+            height: 22px;
+            border: 3px solid rgba(26, 115, 232, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--success);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .toast.error {
+            background: var(--danger);
+        }
+
+        .toast.warning {
+            background: var(--warning);
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1.5rem;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 1.5rem;
+            margin-bottom: 0.75rem;
+            color: var(--text-primary);
+        }
+
+        .empty-state p {
+            font-size: 1.05rem;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        /* Enhanced Animations and Micro-interactions */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .container {
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .panel, .controls, .stats {
+            animation: fadeInScale 0.6s ease-out;
+        }
+
+        .panel:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+
+        .controls {
+            animation-delay: 0.2s;
+        }
+
+        .stats {
+            animation-delay: 0.3s;
+        }
+
+        /* Scroll progress indicator */
+        .scroll-indicator {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: transparent;
+            z-index: 1001;
+        }
+
+        .scroll-progress {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--success), var(--warning), var(--danger));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Particle system */
+        .particle-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            opacity: 0.3;
+            animation: float 20s infinite linear;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0) translateX(0) rotate(0deg);
+                opacity: 0.3;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(100vw) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Konami code easter egg */
+        .konami-active .header::before {
+            animation: rainbow 2s linear infinite;
+        }
+
+        .konami-active .suggestion-item:hover {
+            background: linear-gradient(135deg, rgba(26, 115, 232, 0.1), rgba(66, 133, 244, 0.1));
+        }
+
+        @keyframes rainbow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Responsive Design Enhancements */
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1.25rem;
+            }
+            
+            .header {
+                padding: 2rem 1.5rem;
+            }
+            
+            .header h1 {
+                font-size: 2.25rem;
+            }
+            
+            .panel, .controls {
+                padding: 1.75rem;
+            }
+            
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .button {
+                padding: 1.1rem 2rem;
+                font-size: 1rem;
+            }
+            
+            .toast {
+                bottom: 1rem;
+                right: 1rem;
+                left: 1rem;
+                text-align: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                padding: 1.75rem 1.25rem;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .header p {
+                font-size: 1rem;
+            }
+            
+            .panel, .controls {
+                padding: 1.5rem;
+            }
+            
+            .textarea {
+                min-height: 280px;
+                padding: 1.1rem;
+            }
+            
+            .suggestions-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            
+            .suggestions-actions {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .action-button {
+                flex: 1;
+                justify-content: center;
+            }
+            
+            .stat-item {
+                padding: 1.25rem 1rem;
+            }
+        }
+
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --background: #202124;
+                --surface: #303134;
+                --surface-secondary: #3c4043;
+                --text-primary: #e8eaed;
+                --text-secondary: #9aa0a6;
+                --border: #5f6368;
+                --shadow: rgba(0, 0, 0, 0.3);
+                --glass: rgba(48, 49, 52, 0.8);
+            }
+            
+            .textarea {
+                background: var(--surface-secondary);
+            }
+            
+            .action-button {
+                background: var(--surface-secondary);
+            }
+        }
+
+        /* High performance mode for reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Focus visible for accessibility */
+        .button:focus-visible,
+        .select:focus-visible,
+        .textarea:focus-visible,
+        .slider:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+
+        /* Print styles */
+        @media print {
+            .header,
+            .controls,
+            .stats,
+            .toast,
+            .suggestions-actions {
+                display: none;
+            }
+            
+            .panel {
+                break-inside: avoid;
+                box-shadow: none;
+                border: 1px solid #ccc;
+            }
+            
+            .suggestion-item {
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="scroll-indicator">
+        <div class="scroll-progress"></div>
+    </div>
+    
+    <div class="particle-container" id="particleContainer"></div>
+    
+    <div class="container">
+        <header class="header">
+            <h1>Commit Message Suggestion Tool</h1>
+            <p>Intelligent commit message generation based on your code changes</p>
+        </header>
+
+        <div class="main-grid">
+            <div class="panel">
+                <div class="panel-header">
+                    <i class="panel-icon fas fa-code"></i>
+                    <h2 class="panel-title">Git Diff Input</h2>
+                </div>
+                <textarea 
+                    id="diffInput" 
+                    class="textarea" 
+                    placeholder="Paste your git diff here...
+
+Example:
+diff --git a/src/components/Button.js b/src/components/Button.js
+index 1234567..abcdefg 100644
+--- a/src/components/Button.js
++++ b/src/components/Button.js
+@@ -1,10 +1,15 @@
+ import React from 'react';
+
+-const Button = ({ children, onClick }) => {
++const Button = ({ children, onClick, variant = 'primary' }) => {
+   return (
+-    <button onClick={onClick}>
++    <button 
++      onClick={onClick}
++      className={`btn btn-${variant}`}
++    >
+       {children}
+     </button>
+   );
+ };
+
+ export default Button;"
+                ></textarea>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <i class="panel-icon fas fa-lightbulb"></i>
+                    <h2 class="panel-title">Generated Suggestions</h2>
+                </div>
+                <div class="suggestions">
+                    <div class="suggestions-header">
+                        <h2 class="suggestions-title">Suggestions</h2>
+                        <div class="suggestions-actions">
+                            <button class="action-button" id="copyAllBtn">
+                                <i class="fas fa-copy"></i>
+                                Copy All
+                            </button>
+                            <button class="action-button" id="refreshBtn">
+                                <i class="fas fa-sync-alt"></i>
+                                Refresh
+                            </button>
+                        </div>
+                    </div>
+                    <div id="suggestions" class="suggestions-container">
+                        <div class="empty-state">
+                            <i class="fas fa-code"></i>
+                            <h3>No suggestions yet</h3>
+                            <p>Paste a git diff and click "Generate Suggestions" to get started</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label class="control-label">
+                        <i class="fas fa-sliders-h"></i>
+                        Descriptive Level
+                    </label>
+                    <div class="slider-container">
+                        <input type="range" class="slider" id="descriptiveSlider" min="1" max="10" value="7">
+                        <span class="slider-value" id="descriptiveValue">7</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">
+                        <i class="fas fa-comment-alt"></i>
+                        Casual Tone
+                    </label>
+                    <div class="slider-container">
+                        <input type="range" class="slider" id="casualSlider" min="1" max="10" value="5">
+                        <span class="slider-value" id="casualValue">5</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">
+                        <i class="fas fa-fire"></i>
+                        Epic Level
+                    </label>
+                    <div class="slider-container">
+                        <input type="range" class="slider" id="epicSlider" min="1" max="10" value="3">
+                        <span class="slider-value" id="epicValue">3</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">
+                        <i class="fas fa-tag"></i>
+                        Commit Type
+                    </label>
+                    <select class="select" id="commitType">
+                        <option value="auto">Auto-detect</option>
+                        <option value="feat">feat: New feature</option>
+                        <option value="fix">fix: Bug fix</option>
+                        <option value="docs">docs: Documentation</option>
+                        <option value="style">style: Formatting</option>
+                        <option value="refactor">refactor: Code refactor</option>
+                        <option value="test">test: Adding tests</option>
+                        <option value="chore">chore: Maintenance</option>
+                        <option value="perf">perf: Performance</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">
+                        <i class="fas fa-ruler"></i>
+                        Max Length
+                    </label>
+                    <select class="select" id="maxLength">
+                        <option value="50">50 characters</option>
+                        <option value="72" selected>72 characters</option>
+                        <option value="100">100 characters</option>
+                        <option value="unlimited">Unlimited</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">
+                        <i class="fas fa-bullseye"></i>
+                        Include Scope
+                    </label>
+                    <select class="select" id="includeScope">
+                        <option value="auto" selected>Auto-detect</option>
+                        <option value="always">Always include</option>
+                        <option value="never">Never include</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="button" id="generateBtn">
+                <i class="fas fa-magic"></i>
+                Generate Suggestions
+            </button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <span class="stat-value" id="linesChanged">0</span>
+                <span class="stat-label">Lines Changed</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="filesModified">0</span>
+                <span class="stat-label">Files Modified</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="suggestionsGenerated">0</span>
+                <span class="stat-label">Suggestions</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="lastGenerated">Never</span>
+                <span class="stat-label">Last Generated</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        class CommitMessageGenerator {
+            constructor() {
+                this.initializeElements();
+                this.bindEvents();
+                this.loadSettings();
+                this.initParticleSystem();
+                this.initScrollIndicator();
+                this.initKonamiCode();
+            }
+
+            initializeElements() {
+                this.diffInput = document.getElementById('diffInput');
+                this.suggestionsContainer = document.getElementById('suggestions');
+                this.generateBtn = document.getElementById('generateBtn');
+                this.copyAllBtn = document.getElementById('copyAllBtn');
+                this.refreshBtn = document.getElementById('refreshBtn');
+                this.toast = document.getElementById('toast');
+                
+                // Sliders
+                this.descriptiveSlider = document.getElementById('descriptiveSlider');
+                this.casualSlider = document.getElementById('casualSlider');
+                this.epicSlider = document.getElementById('epicSlider');
+                
+                // Controls
+                this.commitType = document.getElementById('commitType');
+                this.maxLength = document.getElementById('maxLength');
+                this.includeScope = document.getElementById('includeScope');
+                
+                // Stats
+                this.linesChangedStat = document.getElementById('linesChanged');
+                this.filesModifiedStat = document.getElementById('filesModified');
+                this.suggestionsStat = document.getElementById('suggestionsGenerated');
+                this.lastGeneratedStat = document.getElementById('lastGenerated');
+            }
+
+            bindEvents() {
+                this.generateBtn.addEventListener('click', () => this.generateSuggestions());
+                this.copyAllBtn.addEventListener('click', () => this.copyAllSuggestions());
+                this.refreshBtn.addEventListener('click', () => this.generateSuggestions());
+                this.diffInput.addEventListener('input', () => this.updateStats());
+                
+                // Slider value updates
+                this.descriptiveSlider.addEventListener('input', (e) => {
+                    document.getElementById('descriptiveValue').textContent = e.target.value;
+                    this.saveSettings();
+                });
+                
+                this.casualSlider.addEventListener('input', (e) => {
+                    document.getElementById('casualValue').textContent = e.target.value;
+                    this.saveSettings();
+                });
+                
+                this.epicSlider.addEventListener('input', (e) => {
+                    document.getElementById('epicValue').textContent = e.target.value;
+                    this.saveSettings();
+                });
+
+                // Control changes
+                [this.commitType, this.maxLength, this.includeScope].forEach(control => {
+                    control.addEventListener('change', () => this.saveSettings());
+                });
+            }
+
+            parseDiff(diff) {
+                const lines = diff.split('\n');
+                const files = new Set();
+                let linesChanged = 0;
+                let additions = 0;
+                let deletions = 0;
+                const changes = [];
+
+                lines.forEach(line => {
+                    if (line.startsWith('diff --git')) {
+                        const match = line.match(/diff --git a\/(.+) b\/(.+)/);
+                        if (match) files.add(match[2]);
+                    } else if (line.startsWith('+') && !line.startsWith('+++')) {
+                        linesChanged++;
+                        additions++;
+                        changes.push({ type: 'addition', content: line.substring(1) });
+                    } else if (line.startsWith('-') && !line.startsWith('---')) {
+                        linesChanged++;
+                        deletions++;
+                        changes.push({ type: 'deletion', content: line.substring(1) });
+                    }
+                });
+
+                return {
+                    files: Array.from(files),
+                    linesChanged,
+                    additions,
+                    deletions,
+                    changes
+                };
+            }
+
+            detectCommitType(diffData) {
+                const { files, changes } = diffData;
+                
+                // Test files
+                if (files.some(f => f.includes('test') || f.includes('spec'))) {
+                    return 'test';
+                }
+                
+                // Documentation
+                if (files.some(f => f.includes('README') || f.includes('.md') || f.includes('doc'))) {
+                    return 'docs';
+                }
+                
+                // Configuration files
+                if (files.some(f => f.includes('config') || f.includes('.json') || f.includes('.yml') || f.includes('.yaml'))) {
+                    return 'chore';
+                }
+                
+                // Style files
+                if (files.some(f => f.includes('.css') || f.includes('.scss') || f.includes('.less'))) {
+                    return 'style';
+                }
+                
+                // Performance keywords
+                const perfKeywords = ['performance', 'optimize', 'cache', 'speed', 'benchmark'];
+                if (changes.some(c => perfKeywords.some(k => c.content.toLowerCase().includes(k)))) {
+                    return 'perf';
+                }
+                
+                // Bug fix keywords
+                const bugKeywords = ['fix', 'bug', 'error', 'issue', 'problem', 'crash'];
+                if (changes.some(c => bugKeywords.some(k => c.content.toLowerCase().includes(k)))) {
+                    return 'fix';
+                }
+                
+                // Refactor keywords
+                const refactorKeywords = ['refactor', 'restructure', 'reorganize', 'cleanup'];
+                if (changes.some(c => refactorKeywords.some(k => c.content.toLowerCase().includes(k)))) {
+                    return 'refactor';
+                }
+                
+                return 'feat'; // Default to feature
+            }
+
+            generateCommitMessages(diffData, settings) {
+                const { files, linesChanged, additions, deletions } = diffData;
+                const suggestions = [];
+                
+                const commitType = settings.commitType === 'auto' ? 
+                    this.detectCommitType(diffData) : settings.commitType;
+                
+                const scope = this.detectScope(files, settings.includeScope);
+                const scopeStr = scope ? `(${scope})` : '';
+                
+                // Generate different styles based on sliders
+                const descriptive = parseInt(settings.descriptive);
+                const casual = parseInt(settings.casual);
+                const epic = parseInt(settings.epic);
+                
+                // Professional/Conventional
+                suggestions.push({
+                    message: this.generateConventionalMessage(commitType, scopeStr, files, diffData, descriptive),
+                    type: 'Conventional',
+                    style: 'professional'
+                });
+                
+                // Descriptive based on slider
+                if (descriptive >= 7) {
+                    suggestions.push({
+                        message: this.generateDetailedMessage(commitType, scopeStr, files, diffData),
+                        type: 'Detailed',
+                        style: 'descriptive'
+                    });
+                }
+                
+                // Casual based on slider
+                if (casual >= 6) {
+                    suggestions.push({
+                        message: this.generateCasualMessage(files, diffData, casual),
+                        type: 'Casual',
+                        style: 'casual'
+                    });
+                }
+                
+                // Epic based on slider
+                if (epic >= 7) {
+                    suggestions.push({
+                        message: this.generateEpicMessage(commitType, files, diffData, epic),
+                        type: 'Epic',
+                        style: 'epic'
+                    });
+                }
+                
+                // Short and sweet
+                suggestions.push({
+                    message: this.generateShortMessage(commitType, scopeStr, files),
+                    type: 'Concise',
+                    style: 'minimal'
+                });
+                
+                // Filter by max length
+                const maxLen = settings.maxLength === 'unlimited' ? Infinity : parseInt(settings.maxLength);
+                return suggestions
+                    .filter(s => s.message.length <= maxLen)
+                    .slice(0, 6); // Limit to 6 suggestions
+            }
+
+            generateConventionalMessage(type, scope, files, diffData) {
+                const mainFile = this.getMainFile(files);
+                const action = this.getActionWord(type, diffData);
+                
+                if (files.length === 1) {
+                    return `${type}${scope}: ${action} ${this.getFileDescription(mainFile)}`;
+                } else {
+                    return `${type}${scope}: ${action} ${files.length} files`;
+                }
+            }
+
+            generateDetailedMessage(type, scope, files, diffData) {
+                const { additions, deletions } = diffData;
+                const mainFile = this.getMainFile(files);
+                const details = [];
+                
+                if (additions > 0) details.push(`+${additions}`);
+                if (deletions > 0) details.push(`-${deletions}`);
+                
+                const changeStr = details.length > 0 ? ` (${details.join(', ')})` : '';
+                const action = this.getActionWord(type, diffData);
+                
+                return `${type}${scope}: ${action} ${this.getFileDescription(mainFile)}${changeStr}`;
+            }
+
+            generateCasualMessage(files, diffData, casualLevel) {
+                const casualPrefixes = [
+                    "✨", "🚀", "🔧", "💫", "⚡", "🎉", "🛠️", "💪"
+                ];
+                const casualActions = [
+                    "whipped up", "cranked out", "polished", "tweaked", "massaged", 
+                    "fine-tuned", "spruced up", "overhauled"
+                ];
+                
+                const prefix = casualLevel >= 8 ? casualPrefixes[Math.floor(Math.random() * casualPrefixes.length)] + " " : "";
+                const action = casualActions[Math.floor(Math.random() * casualActions.length)];
+                const target = files.length === 1 ? this.getFileDescription(files[0]) : `${files.length} files`;
+                
+                return `${prefix}${action} ${target}`;
+            }
+
+            generateEpicMessage(type, files, diffData, epicLevel) {
+                const epicAdjectives = [
+                    "legendary", "magnificent", "revolutionary", "groundbreaking", 
+                    "phenomenal", "extraordinary", "monumental", "spectacular"
+                ];
+                const epicActions = [
+                    "unleashes", "forges", "architects", "engineers", "crafts", 
+                    "orchestrates", "manifests", "conjures"
+                ];
+                
+                const adj = epicAdjectives[Math.floor(Math.random() * epicAdjectives.length)];
+                const action = epicActions[Math.floor(Math.random() * epicActions.length)];
+                const target = this.getFileDescription(this.getMainFile(files));
+                
+                if (epicLevel >= 9) {
+                    return `🌟 ${adj} commit ${action} ${target} 🌟`;
+                } else {
+                    return `${adj} ${type}: ${action} ${target}`;
+                }
+            }
+
+            generateShortMessage(type, scope, files) {
+                const action = type === 'feat' ? 'add' : type === 'fix' ? 'fix' : 'update';
+                const target = this.getFileDescription(this.getMainFile(files));
+                return `${type}${scope}: ${action} ${target}`;
+            }
+
+            getMainFile(files) {
+                return files[0] || 'files';
+            }
+
+            getFileDescription(filename) {
+                const parts = filename.split('/');
+                const file = parts[parts.length - 1];
+                const name = file.split('.')[0];
+                return name.replace(/[-_]/g, ' ');
+            }
+
+            getActionWord(type, diffData) {
+                const actions = {
+                    'feat': ['add', 'implement', 'introduce', 'create'],
+                    'fix': ['fix', 'resolve', 'correct', 'repair'],
+                    'docs': ['update', 'improve', 'enhance', 'revise'],
+                    'style': ['format', 'style', 'polish', 'cleanup'],
+                    'refactor': ['refactor', 'restructure', 'reorganize', 'optimize'],
+                    'test': ['add', 'update', 'improve', 'enhance'],
+                    'chore': ['update', 'maintain', 'configure', 'setup'],
+                    'perf': ['optimize', 'improve', 'enhance', 'boost']
+                };
+                
+                const typeActions = actions[type] || actions['feat'];
+                return typeActions[Math.floor(Math.random() * typeActions.length)];
+            }
+
+            detectScope(files, includeScopeOption) {
+                if (includeScopeOption === 'never') return null;
+                
+                const commonScopes = [];
+                files.forEach(file => {
+                    const parts = file.split('/');
+                    if (parts.length > 1) {
+                        if (parts[0] === 'src' && parts.length > 2) {
+                            commonScopes.push(parts[1]);
+                        } else if (parts[0] !== 'src') {
+                            commonScopes.push(parts[0]);
+                        }
+                    }
+                });
+                
+                if (commonScopes.length === 0) return null;
+                
+                // Find most common scope
+                const scopeCounts = {};
+                commonScopes.forEach(scope => {
+                    scopeCounts[scope] = (scopeCounts[scope] || 0) + 1;
+                });
+                
+                const mostCommon = Object.keys(scopeCounts).reduce((a, b) => 
+                    scopeCounts[a] > scopeCounts[b] ? a : b
+                );
+                
+                return mostCommon;
+            }
+
+            async generateSuggestions() {
+                const diff = this.diffInput.value.trim();
+                if (!diff) {
+                    this.showToast('Please paste a git diff first', 'warning');
+                    return;
+                }
+
+                this.setLoading(true);
+
+                try {
+                    const diffData = this.parseDiff(diff);
+                    
+                    if (diffData.files.length === 0) {
+                        throw new Error('No files detected in diff');
+                    }
+
+                    const settings = this.getSettings();
+                    const suggestions = this.generateCommitMessages(diffData, settings);
+                    
+                    this.displaySuggestions(suggestions);
+                    this.updateAllStats(diffData, suggestions);
+                    this.showToast(`Generated ${suggestions.length} suggestions!`);
+                    
+                } catch (error) {
+                    this.showToast(`Error: ${error.message}`, 'error');
+                    console.error('Generation error:', error);
+                } finally {
+                    this.setLoading(false);
+                }
+            }
+
+            displaySuggestions(suggestions) {
+                if (suggestions.length === 0) {
+                    this.suggestionsContainer.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <h3>No suggestions generated</h3>
+                            <p>Try adjusting your settings or check your diff format</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const suggestionsHtml = suggestions.map((suggestion, index) => `
+                    <div class="suggestion-item" onclick="app.selectSuggestion('${suggestion.message.replace(/'/g, "\\'")}')">
+                        <div class="suggestion-message">${this.escapeHtml(suggestion.message)}</div>
+                        <div class="suggestion-meta">
+                            <span class="suggestion-type" style="background: ${this.getTypeColor(suggestion.style)}">${suggestion.type}</span>
+                            <span>${suggestion.message.length} chars</span>
+                            <button class="copy-button" onclick="event.stopPropagation(); app.copyToClipboard('${suggestion.message.replace(/'/g, "\\'")}')">
+                                <i class="fas fa-copy"></i>
+                                Copy
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+                this.suggestionsContainer.innerHTML = suggestionsHtml;
+            }
+
+            getTypeColor(style) {
+                const colors = {
+                    'professional': '#1a73e8',
+                    'descriptive': '#4285f4', 
+                    'casual': '#f4b400',
+                    'epic': '#db4437',
+                    'minimal': '#0f9d58'
+                };
+                return colors[style] || '#1a73e8';
+            }
+
+            async copyAllSuggestions() {
+                const suggestions = this.suggestionsContainer.querySelectorAll('.suggestion-message');
+                if (suggestions.length === 0) {
+                    this.showToast('No suggestions to copy', 'warning');
+                    return;
+                }
+                
+                const text = Array.from(suggestions).map(s => s.textContent).join('\n\n');
+                const success = await this.copyToClipboard(text);
+                
+                if (success) {
+                    this.showToast('All suggestions copied to clipboard!');
+                } else {
+                    this.showToast('Failed to copy suggestions', 'error');
+                }
+            }
+
+            selectSuggestion(message) {
+                this.copyToClipboard(message);
+                this.showToast('Commit message copied to clipboard!');
+            }
+
+            async copyToClipboard(text) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch (err) {
+                    // Fallback for older browsers
+                    const textArea = document.createElement('textarea');
+                    textArea.value = text;
+                    document.body.appendChild(textArea);
+                    textArea.focus();
+                    textArea.select();
+                    try {
+                        document.execCommand('copy');
+                        return true;
+                    } catch (fallbackErr) {
+                        console.error('Clipboard copy failed:', fallbackErr);
+                        return false;
+                    } finally {
+                        document.body.removeChild(textArea);
+                    }
+                }
+            }
+
+            updateStats() {
+                if (!this.diffInput.value.trim()) {
+                    this.linesChangedStat.textContent = '0';
+                    this.filesModifiedStat.textContent = '0';
+                    return;
+                }
+
+                try {
+                    const diffData = this.parseDiff(this.diffInput.value);
+                    this.linesChangedStat.textContent = diffData.linesChanged;
+                    this.filesModifiedStat.textContent = diffData.files.length;
+                } catch (error) {
+                    // Ignore parsing errors during typing
+                }
+            }
+
+            updateAllStats(diffData, suggestions) {
+                this.linesChangedStat.textContent = diffData.linesChanged;
+                this.filesModifiedStat.textContent = diffData.files.length;
+                this.suggestionsStat.textContent = suggestions.length;
+                this.lastGeneratedStat.textContent = new Date().toLocaleTimeString();
+            }
+
+            setLoading(loading) {
+                if (loading) {
+                    this.generateBtn.disabled = true;
+                    this.generateBtn.innerHTML = `
+                        <div class="loading"></div>
+                        Generating...
+                    `;
+                } else {
+                    this.generateBtn.disabled = false;
+                    this.generateBtn.innerHTML = `
+                        <i class="fas fa-magic"></i>
+                        Generate Suggestions
+                    `;
+                }
+            }
+
+            showToast(message, type = 'success') {
+                this.toast.textContent = message;
+                this.toast.className = `toast ${type}`;
+                
+                // Add appropriate icon
+                let icon = 'check-circle';
+                if (type === 'error') icon = 'exclamation-circle';
+                if (type === 'warning') icon = 'exclamation-triangle';
+                
+                this.toast.innerHTML = `<i class="fas fa-${icon}"></i> ${message}`;
+                this.toast.classList.add('show');
+                
+                setTimeout(() => {
+                    this.toast.classList.remove('show');
+                }, 3000);
+            }
+
+            getSettings() {
+                return {
+                    descriptive: this.descriptiveSlider.value,
+                    casual: this.casualSlider.value,
+                    epic: this.epicSlider.value,
+                    commitType: this.commitType.value,
+                    maxLength: this.maxLength.value,
+                    includeScope: this.includeScope.value
+                };
+            }
+
+            saveSettings() {
+                const settings = this.getSettings();
+                localStorage.setItem('commitToolSettings', JSON.stringify(settings));
+            }
+
+            loadSettings() {
+                const saved = localStorage.getItem('commitToolSettings');
+                if (saved) {
+                    try {
+                        const settings = JSON.parse(saved);
+                        this.descriptiveSlider.value = settings.descriptive || 7;
+                        this.casualSlider.value = settings.casual || 5;
+                        this.epicSlider.value = settings.epic || 3;
+                        this.commitType.value = settings.commitType || 'auto';
+                        this.maxLength.value = settings.maxLength || '72';
+                        this.includeScope.value = settings.includeScope || 'auto';
+                    } catch (e) {
+                        console.error('Error loading settings:', e);
+                    }
+                }
+                
+                // Update slider displays
+                document.getElementById('descriptiveValue').textContent = this.descriptiveSlider.value;
+                document.getElementById('casualValue').textContent = this.casualSlider.value;
+                document.getElementById('epicValue').textContent = this.epicSlider.value;
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            initScrollIndicator() {
+                const scrollProgress = document.querySelector('.scroll-progress');
+                
+                window.addEventListener('scroll', () => {
+                    const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+                    const scrolled = (window.scrollY / scrollHeight) * 100;
+                    scrollProgress.style.width = Math.min(scrolled, 100) + '%';
+                });
+            }
+
+            initParticleSystem() {
+                const container = document.getElementById('particleContainer');
+                const particleCount = 15;
+                
+                for (let i = 0; i < particleCount; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    
+                    // Random properties
+                    const size = Math.random() * 20 + 10;
+                    const posX = Math.random() * 100;
+                    const posY = Math.random() * 100;
+                    const delay = Math.random() * 20;
+                    
+                    particle.style.width = `${size}px`;
+                    particle.style.height = `${size}px`;
+                    particle.style.left = `${posX}vw`;
+                    particle.style.top = `${posY}vh`;
+                    particle.style.animationDelay = `${delay}s`;
+                    
+                    container.appendChild(particle);
+                }
+            }
+
+            initKonamiCode() {
+                const konamiCode = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+                let konamiIndex = 0;
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === konamiCode[konamiIndex]) {
+                        konamiIndex++;
+                        if (konamiIndex === konamiCode.length) {
+                            document.body.classList.add('konami-active');
+                            this.showToast('🎉 Konami Code Activated! Rainbow mode enabled!', 'success');
+                            setTimeout(() => {
+                                document.body.classList.remove('konami-active');
+                            }, 10000);
+                            konamiIndex = 0;
+                        }
+                    } else {
+                        konamiIndex = 0;
+                    }
+                });
+            }
+        }
+
+        // Initialize the application
+        const app = new CommitMessageGenerator();
+
+        // Add sample diff functionality
+        document.addEventListener('DOMContentLoaded', () => {
+            const sampleDiff = `diff --git a/src/components/UserProfile.jsx b/src/components/UserProfile.jsx
+index 1234567..abcdefg 100644
+--- a/src/components/UserProfile.jsx
++++ b/src/components/UserProfile.jsx
+@@ -1,10 +1,25 @@
+ import React, { useState } from 'react';
++import { validateEmail } from '../utils/validation';
++import { updateUserProfile } from '../api/users';
+
+-const UserProfile = ({ user }) => {
++const UserProfile = ({ user, onUpdate }) => {
++  const [isEditing, setIsEditing] = useState(false);
++  const [formData, setFormData] = useState({
++    name: user.name,
++    email: user.email
++  });
++
++  const handleSubmit = async (e) => {
++    e.preventDefault();
++    if (!validateEmail(formData.email)) {
++      alert('Invalid email address');
++      return;
++    }
++    
++    try {
++      await updateUserProfile(user.id, formData);
++      onUpdate(formData);
++      setIsEditing(false);
++    } catch (error) {
++      console.error('Failed to update profile:', error);
++    }
++  };
++
+   return (
+     <div className="user-profile">
+-      <h2>{user.name}</h2>
+-      <p>{user.email}</p>
++      {isEditing ? (
++        <form onSubmit={handleSubmit}>
++          <input
++            type="text"
++            value={formData.name}
++            onChange={(e) => setFormData({...formData, name: e.target.value})}
++          />
++          <input
++            type="email"
++            value={formData.email}
++            onChange={(e) => setFormData({...formData, email: e.target.value})}
++          />
++          <button type="submit">Save</button>
++          <button type="button" onClick={() => setIsEditing(false)}>Cancel</button>
++        </form>
++      ) : (
++        <div>
++          <h2>{user.name}</h2>
++          <p>{user.email}</p>
++          <button onClick={() => setIsEditing(true)}>Edit Profile</button>
++        </div>
++      )}
+     </div>
+   );
+ };`;
+
+            // Add sample diff button
+            const diffTextarea = document.getElementById('diffInput');
+            const loadSampleBtn = document.createElement('button');
+            loadSampleBtn.textContent = '📋 Load Sample Diff';
+            loadSampleBtn.className = 'action-button';
+            loadSampleBtn.style.marginTop = '1rem';
+            loadSampleBtn.onclick = () => {
+                diffTextarea.value = sampleDiff;
+                app.updateStats();
+                app.showToast('Sample diff loaded! Click "Generate Suggestions" to try it out.');
+            };
+            
+            diffTextarea.parentNode.appendChild(loadSampleBtn);
+        });
+    </script>
+</body>
+</html>
