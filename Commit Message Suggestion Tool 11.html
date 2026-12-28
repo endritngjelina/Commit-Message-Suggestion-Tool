@@ -1,0 +1,2366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CommitIQ Pro - AI-Powered Commit Message Generator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/github-dark.min.css">
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --primary-dark: #1557b0;
+            --primary-light: #e8f0fe;
+            --secondary: #34a853;
+            --danger: #ea4335;
+            --warning: #fbbc04;
+            --info: #4285f4;
+            --surface: #ffffff;
+            --surface-variant: #f8f9fa;
+            --outline: #dadce0;
+            --text-primary: #202124;
+            --text-secondary: #5f6368;
+            --shadow: 0 2px 8px rgba(0,0,0,0.1);
+            --shadow-hover: 0 4px 16px rgba(0,0,0,0.15);
+            --border-radius: 12px;
+            --border-radius-lg: 20px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --glassmorphism: rgba(255, 255, 255, 0.8);
+            --glassmorphism-border: rgba(255, 255, 255, 0.18);
+            --backdrop-blur: blur(10px);
+            --gradient-primary: linear-gradient(135deg, #1a73e8, #34a853);
+            --gradient-secondary: linear-gradient(135deg, #4285f4, #34a853);
+            --gradient-warning: linear-gradient(135deg, #fbbc04, #ea4335);
+        }
+
+        [data-theme="dark"] {
+            --surface: #1f1f1f;
+            --surface-variant: #2d2d2d;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --outline: #5f6368;
+            --glassmorphism: rgba(31, 31, 31, 0.8);
+            --glassmorphism-border: rgba(255, 255, 255, 0.1);
+            --shadow: 0 2px 8px rgba(0,0,0,0.4);
+            --shadow-hover: 0 4px 16px rgba(0,0,0,0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.6;
+            transition: background 0.5s ease;
+        }
+
+        [data-theme="dark"] body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header Styles */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 0;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            position: relative;
+            display: inline-block;
+        }
+
+        .header h1::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 4px;
+            background: var(--gradient-primary);
+            border-radius: 2px;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            max-width: 700px;
+            margin: 20px auto;
+        }
+
+        /* Theme Toggle */
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: var(--glassmorphism);
+            backdrop-filter: var(--backdrop-blur);
+            -webkit-backdrop-filter: var(--backdrop-blur);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 1px solid var(--glassmorphism-border);
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        .theme-toggle:hover {
+            transform: rotate(30deg);
+            box-shadow: var(--shadow-hover);
+        }
+
+        /* Main Grid Layout */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        /* Card Styles */
+        .card {
+            background: var(--glassmorphism);
+            backdrop-filter: var(--backdrop-blur);
+            -webkit-backdrop-filter: var(--backdrop-blur);
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow);
+            padding: 30px;
+            transition: var(--transition);
+            border: 1px solid var(--glassmorphism-border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--gradient-primary);
+            opacity: 0;
+            transition: var(--transition);
+            z-index: -1;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card:hover::before {
+            opacity: 0.05;
+        }
+
+        .card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Input Styles */
+        .diff-input {
+            width: 100%;
+            min-height: 300px;
+            padding: 20px;
+            border: 2px solid var(--outline);
+            border-radius: var(--border-radius);
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: vertical;
+            transition: var(--transition);
+            background: var(--surface-variant);
+            color: var(--text-primary);
+        }
+
+        .diff-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1);
+        }
+
+        /* Controls Section */
+        .controls-section {
+            margin: 25px 0;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 15px 0;
+        }
+
+        .control-group {
+            background: var(--surface-variant);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--outline);
+        }
+
+        .control-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        /* Slider Styles */
+        .slider-container {
+            position: relative;
+            margin: 15px 0;
+        }
+
+        .slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: var(--outline);
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            transition: var(--transition);
+            border: 2px solid white;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            background: var(--primary-dark);
+            transform: scale(1.2);
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        /* Checkbox Styles */
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            user-select: none;
+            padding: 8px 12px;
+            border-radius: var(--border-radius);
+            background: var(--surface-variant);
+            transition: var(--transition);
+        }
+
+        .checkbox-item:hover {
+            background: var(--primary-light);
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        /* Button Styles */
+        .generate-btn {
+            background: var(--gradient-primary);
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            border-radius: var(--border-radius);
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            margin: 20px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .generate-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: 0.5s;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .generate-btn:hover::before {
+            left: 100%;
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Suggestions Container */
+        .suggestions-container {
+            background: var(--glassmorphism);
+            backdrop-filter: var(--backdrop-blur);
+            -webkit-backdrop-filter: var(--backdrop-blur);
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow);
+            padding: 30px;
+            margin-top: 30px;
+            border: 1px solid var(--glassmorphism-border);
+        }
+
+        .suggestion-item {
+            background: var(--surface-variant);
+            border: 2px solid transparent;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin: 15px 0;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .suggestion-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--gradient-primary);
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .suggestion-item:hover {
+            border-color: var(--primary);
+            background: rgba(26, 115, 232, 0.05);
+            transform: translateX(5px);
+        }
+
+        .suggestion-item:hover::before {
+            opacity: 1;
+        }
+
+        .suggestion-item.selected {
+            border-color: var(--primary);
+            background: rgba(26, 115, 232, 0.1);
+        }
+
+        .suggestion-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .suggestion-type {
+            background: var(--gradient-primary);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .suggestion-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .copy-btn, .favorite-btn {
+            background: none;
+            border: 1px solid var(--outline);
+            padding: 8px 16px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .copy-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .favorite-btn:hover {
+            background: var(--warning);
+            color: white;
+            border-color: var(--warning);
+        }
+
+        .suggestion-message {
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 15px;
+            line-height: 1.5;
+            word-break: break-word;
+            color: var(--text-primary);
+        }
+
+        /* Stats Section */
+        .stats-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 40px 0;
+        }
+
+        .stat-card {
+            background: var(--glassmorphism);
+            backdrop-filter: var(--backdrop-blur);
+            -webkit-backdrop-filter: var(--backdrop-blur);
+            border-radius: var(--border-radius-lg);
+            padding: 25px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--glassmorphism-border);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--gradient-primary);
+            opacity: 0;
+            transition: var(--transition);
+            z-index: -1;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .stat-card:hover::before {
+            opacity: 0.05;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: block;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: none;
+            animation: numberPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes numberPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        /* Analysis Section */
+        .analysis-section {
+            background: var(--glassmorphism);
+            backdrop-filter: var(--backdrop-blur);
+            -webkit-backdrop-filter: var(--backdrop-blur);
+            border-radius: var(--border-radius-lg);
+            padding: 30px;
+            margin: 30px 0;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--glassmorphism-border);
+        }
+
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .analysis-item {
+            background: var(--surface-variant);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            border-left: 4px solid var(--primary);
+            transition: var(--transition);
+        }
+
+        .analysis-item:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow);
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Fade In Animation */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Tooltip Styles */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 200px;
+            background-color: var(--text-primary);
+            color: white;
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -100px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.8rem;
+        }
+
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            height: 6px;
+            background: var(--outline);
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--gradient-primary);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--surface);
+            color: var(--text-primary);
+            padding: 15px 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-hover);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast.success {
+            border-left: 4px solid var(--secondary);
+        }
+
+        .toast.error {
+            border-left: 4px solid var(--danger);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.2rem;
+            }
+            
+            .header p {
+                font-size: 1rem;
+            }
+            
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-section {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .suggestion-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .suggestion-actions {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+
+        /* Advanced Features Panel */
+        .advanced-panel {
+            background: var(--surface-variant);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin: 20px 0;
+            border: 1px solid var(--outline);
+            transition: all 0.3s ease;
+            max-height: 0;
+            overflow: hidden;
+        }
+
+        .advanced-panel.open {
+            max-height: 500px;
+        }
+
+        .toggle-advanced {
+            background: none;
+            border: none;
+            color: var(--primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+            margin: 10px 0;
+        }
+
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--gradient-primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-hover);
+            cursor: pointer;
+            transition: var(--transition);
+            z-index: 900;
+        }
+
+        .fab:hover {
+            transform: scale(1.1) rotate(90deg);
+        }
+
+        /* History Panel */
+        .history-panel {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: var(--surface);
+            box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            z-index: 1000;
+            transition: right 0.3s ease;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .history-panel.open {
+            right: 0;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--outline);
+        }
+
+        .history-item {
+            padding: 15px;
+            border-radius: var(--border-radius);
+            background: var(--surface-variant);
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .history-item:hover {
+            background: var(--primary-light);
+        }
+
+        /* Particles Background */
+        #particles-js {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        /* NEW: Code Syntax Highlighting */
+        .code-block {
+            background: var(--surface-variant);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .code-header {
+            background: var(--outline);
+            padding: 8px 15px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .code-content {
+            padding: 15px;
+            overflow-x: auto;
+        }
+
+        .code-content pre {
+            margin: 0;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        /* NEW: Collaboration Features */
+        .collaboration-panel {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            background: var(--glassmorphism);
+            backdrop-filter: var(--backdrop-blur);
+            -webkit-backdrop-filter: var(--backdrop-blur);
+            border-radius: var(--border-radius-lg);
+            padding: 15px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--glassmorphism-border);
+            z-index: 900;
+            display: flex;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--gradient-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* NEW: Command Palette */
+        .command-palette {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 600px;
+            max-width: 90%;
+            background: var(--surface);
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            z-index: 2000;
+            transition: transform 0.3s ease;
+            overflow: hidden;
+        }
+
+        .command-palette.open {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .command-input {
+            width: 100%;
+            padding: 20px;
+            border: none;
+            border-bottom: 1px solid var(--outline);
+            font-size: 1.2rem;
+            background: var(--surface);
+            color: var(--text-primary);
+        }
+
+        .command-input:focus {
+            outline: none;
+        }
+
+        .command-results {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .command-item {
+            padding: 15px 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: background 0.2s;
+        }
+
+        .command-item:hover {
+            background: var(--primary-light);
+        }
+
+        /* NEW: AI Insights Panel */
+        .insights-panel {
+            background: var(--glassmorphism);
+            backdrop-filter: var(--backdrop-blur);
+            -webkit-backdrop-filter: var(--backdrop-blur);
+            border-radius: var(--border-radius-lg);
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--glassmorphism-border);
+        }
+
+        .insight-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            background: var(--surface-variant);
+            margin-bottom: 15px;
+        }
+
+        .insight-icon {
+            background: var(--gradient-primary);
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* NEW: Keyboard Shortcut Helper */
+        .shortcut-helper {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--glassmorphism);
+            backdrop-filter: var(--backdrop-blur);
+            -webkit-backdrop-filter: var(--backdrop-blur);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--glassmorphism-border);
+            z-index: 800;
+        }
+
+        kbd {
+            background: var(--surface-variant);
+            padding: 3px 6px;
+            border-radius: 4px;
+            border: 1px solid var(--outline);
+            font-family: monospace;
+            font-size: 0.7rem;
+            margin: 0 2px;
+        }
+
+        /* NEW: Focus mode */
+        .focus-mode .header,
+        .focus-mode .stats-section,
+        .focus-mode .analysis-section,
+        .focus-mode .collaboration-panel,
+        .focus-mode .shortcut-helper {
+            display: none;
+        }
+
+        .focus-mode .main-grid {
+            grid-template-columns: 1fr;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* NEW: Tutorial Highlight */
+        .tutorial-highlight {
+            position: relative;
+            z-index: 100;
+            box-shadow: 0 0 0 4px var(--primary-light);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(26, 115, 232, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(26, 115, 232, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(26, 115, 232, 0); }
+        }
+    </style>
+</head>
+<body>
+    <div id="particles-js"></div>
+    
+    <div class="theme-toggle" id="themeToggle">
+        <i class="fas fa-moon"></i>
+    </div>
+
+    <div class="container">
+        <header class="header">
+            <h1><i class="fas fa-code-branch"></i> CommitIQ Pro</h1>
+            <p>AI-powered commit message generation with advanced analytics and team collaboration features</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="analysisProgress" style="width: 0%"></div>
+            </div>
+        </header>
+
+        <div class="main-grid">
+            <div class="card">
+                <h2><i class="fas fa-code"></i> Git Diff Input</h2>
+                <textarea 
+                    id="diffInput" 
+                    class="diff-input" 
+                    placeholder="Paste your git diff here...
+
+Example:
+diff --git a/src/utils.js b/src/utils.js
+index 1234567..abcdefg 100644
+--- a/src/utils.js
++++ b/src/utils.js
+@@ -10,6 +10,12 @@ export function formatDate(date) {
+   return date.toISOString().split('T')[0];
+ }
+ 
++export function validateEmail(email) {
++  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
++  return regex.test(email);
++}
++ 
+ export function debounce(func, wait) {
+   let timeout;"
+                ></textarea>
+                
+                <button class="toggle-advanced" id="toggleAdvanced">
+                    <i class="fas fa-cog"></i> Advanced Options
+                </button>
+                
+                <div class="advanced-panel" id="advancedPanel">
+                    <h3>AI Model Configuration</h3>
+                    <div class="controls-grid">
+                        <div class="control-group">
+                            <label>Creativity Level</label>
+                            <div class="slider-container">
+                                <input type="range" id="creativitySlider" class="slider" min="0" max="100" value="70">
+                                <div class="slider-labels">
+                                    <span>Precise</span>
+                                    <span>Creative</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="control-group">
+                            <label>Message Length</label>
+                            <div class="slider-container">
+                                <input type="range" id="lengthSlider" class="slider" min="0" max="100" value="50">
+                                <div class="slider-labels">
+                                    <span>Concise</span>
+                                    <span>Detailed</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h3>Team Settings</h3>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="teamConventions" checked>
+                            <label for="teamConventions">Use team conventions</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="jiraIntegration">
+                            <label for="jiraIntegration">JIRA integration</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><i class="fas fa-sliders-h"></i> Configuration</h2>
+                <div class="controls-section">
+                    <div class="control-group">
+                        <label>Tone Style</label>
+                        <div class="slider-container">
+                            <input type="range" id="descriptiveSlider" class="slider" min="0" max="100" value="50">
+                            <div class="slider-labels">
+                                <span>Concise</span>
+                                <span>Descriptive</span>
+                            </div>
+                        </div>
+                        <div class="slider-container">
+                            <input type="range" id="casualSlider" class="slider" min="0" max="100" value="50">
+                            <div class="slider-labels">
+                                <span>Formal</span>
+                                <span>Casual</span>
+                            </div>
+                        </div>
+                        <div class="slider-container">
+                            <input type="range" id="epicSlider" class="slider" min="0" max="100" value="30">
+                            <div class="slider-labels">
+                                <span>Standard</span>
+                                <span>Epic</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Options</label>
+                        <div class="checkbox-group">
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="includeScope" checked>
+                                <label for="includeScope">Include scope</label>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="conventionalCommits" checked>
+                                <label for="conventionalCommits">Conventional commits</label>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="includeEmoji" checked>
+                                <label for="includeEmoji">Include emojis</label>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="multipleOptions">
+                                <label for="multipleOptions">Generate multiple options</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="generate-btn" onclick="generateCommitMessages()">
+                    <i class="fas fa-magic"></i>
+                    <span id="generateText">Generate Commit Messages</span>
+                </button>
+                
+                <div class="stats-section">
+                    <div class="stat-card">
+                        <span class="stat-number" id="filesChanged">0</span>
+                        <div class="stat-label">Files Changed</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" id="linesAdded">0</span>
+                        <div class="stat-label">Lines Added</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" id="linesDeleted">0</span>
+                        <div class="stat-label">Lines Deleted</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" id="complexity">Low</span>
+                        <div class="stat-label">Complexity</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW: AI Insights Panel -->
+        <div class="insights-panel" id="insightsPanel" style="display: none;">
+            <h2><i class="fas fa-brain"></i> AI Insights</h2>
+            <div id="insightsContent">
+                <!-- AI insights will be populated here -->
+            </div>
+        </div>
+
+        <div class="analysis-section" id="analysisSection" style="display: none;">
+            <h2><i class="fas fa-search"></i> Diff Analysis</h2>
+            <div class="analysis-grid" id="analysisGrid">
+                <!-- Analysis items will be populated here -->
+            </div>
+        </div>
+
+        <div class="suggestions-container" id="suggestionsContainer" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2><i class="fas fa-lightbulb"></i> Suggested Commit Messages</h2>
+                <div>
+                    <button class="copy-btn" onclick="exportSuggestions()">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                    <button class="copy-btn" onclick="toggleFocusMode()" style="margin-left: 10px;">
+                        <i class="fas fa-expand"></i> Focus Mode
+                    </button>
+                </div>
+            </div>
+            <div id="suggestions">
+                <!-- Suggestions will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW: Collaboration Panel -->
+    <div class="collaboration-panel" id="collaborationPanel">
+        <div class="user-avatar">JD</div>
+        <div class="user-avatar">AK</div>
+        <div class="user-avatar">+3</div>
+    </div>
+
+    <div class="fab" id="historyFab">
+        <i class="fas fa-history"></i>
+    </div>
+
+    <div class="history-panel" id="historyPanel">
+        <div class="history-header">
+            <h3>Commit History</h3>
+            <button onclick="closeHistory()"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="historyList">
+            <!-- History items will be populated here -->
+        </div>
+    </div>
+
+    <!-- NEW: Command Palette -->
+    <div class="command-palette" id="commandPalette">
+        <input type="text" class="command-input" placeholder="Type a command...">
+        <div class="command-results" id="commandResults">
+            <div class="command-item" data-command="generate">
+                <i class="fas fa-magic"></i>
+                <div>
+                    <div>Generate Commit Messages</div>
+                    <small>Create suggestions from current diff</small>
+                </div>
+            </div>
+            <div class="command-item" data-command="focus">
+                <i class="fas fa-expand"></i>
+                <div>
+                    <div>Toggle Focus Mode</div>
+                    <small>Minimize distractions</small>
+                </div>
+            </div>
+            <div class="command-item" data-command="export">
+                <i class="fas fa-download"></i>
+                <div>
+                    <div>Export Suggestions</div>
+                    <small>Download as JSON file</small>
+                </div>
+            </div>
+            <div class="command-item" data-command="history">
+                <i class="fas fa-history"></i>
+                <div>
+                    <div>Show History</div>
+                    <small>View past commit messages</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW: Keyboard Shortcut Helper -->
+    <div class="shortcut-helper">
+        <kbd>⌘</kbd> + <kbd>K</kbd> for commands
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <script>
+        // Enhanced state management
+        let currentDiff = '';
+        let analysisData = {};
+        let generatedSuggestions = [];
+        let isDarkTheme = false;
+        let isFocusMode = false;
+
+        // Initialize particles background
+        particlesJS('particles-js', {
+            particles: {
+                number: { value: 80, density: { enable: true, value_area: 800 } },
+                color: { value: "#1a73e8" },
+                shape: { type: "circle" },
+                opacity: { value: 0.5, random: true },
+                size: { value: 3, random: true },
+                line_linked: {
+                    enable: true,
+                    distance: 150,
+                    color: "#1a73e8",
+                    opacity: 0.4,
+                    width: 1
+                },
+                move: {
+                    enable: true,
+                    speed: 2,
+                    direction: "none",
+                    random: true,
+                    straight: false,
+                    out_mode: "out",
+                    bounce: false
+                }
+            },
+            interactivity: {
+                detect_on: "canvas",
+                events: {
+                    onhover: { enable: true, mode: "grab" },
+                    onclick: { enable: true, mode: "push" },
+                    resize: true
+                }
+            },
+            retina_detect: true
+        });
+
+        // Theme toggle functionality
+        document.getElementById('themeToggle').addEventListener('click', function() {
+            isDarkTheme = !isDarkTheme;
+            document.documentElement.setAttribute('data-theme', isDarkTheme ? 'dark' : 'light');
+            this.innerHTML = isDarkTheme ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+            localStorage.setItem('theme', isDarkTheme ? 'dark' : 'light');
+        });
+
+        // Load saved theme
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark') {
+            isDarkTheme = true;
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.getElementById('themeToggle').innerHTML = '<i class="fas fa-sun"></i>';
+        }
+
+        // NEW: Command palette functionality
+        document.addEventListener('keydown', function(e) {
+            // Command+K for command palette
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                document.getElementById('commandPalette').classList.add('open');
+                document.getElementById('commandInput').focus();
+            }
+            
+            // Escape to close modals
+            if (e.key === 'Escape') {
+                document.getElementById('commandPalette').classList.remove('open');
+                closeHistory();
+            }
+            
+            // Ctrl/Cmd + Enter to generate
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                generateCommitMessages();
+            }
+        });
+
+        // NEW: Focus mode toggle
+        function toggleFocusMode() {
+            isFocusMode = !isFocusMode;
+            document.body.classList.toggle('focus-mode', isFocusMode);
+        }
+
+        // Advanced panel toggle
+        document.getElementById('toggleAdvanced').addEventListener('click', function() {
+            const panel = document.getElementById('advancedPanel');
+            panel.classList.toggle('open');
+            this.innerHTML = panel.classList.contains('open') ? 
+                '<i class="fas fa-cog"></i> Hide Advanced Options' : 
+                '<i class="fas fa-cog"></i> Advanced Options';
+        });
+
+        // History panel toggle
+        document.getElementById('historyFab').addEventListener('click', function() {
+            document.getElementById('historyPanel').classList.add('open');
+            loadHistory();
+        });
+
+        function closeHistory() {
+            document.getElementById('historyPanel').classList.remove('open');
+        }
+
+        // Load history from localStorage
+        function loadHistory() {
+            const historyList = document.getElementById('historyList');
+            const history = getHistory();
+            
+            historyList.innerHTML = '';
+            
+            if (history.length === 0) {
+                historyList.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">No history yet</p>';
+                return;
+            }
+            
+            history.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `
+                    <div style="font-weight: 500; margin-bottom: 8px;">${item.message}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary);">
+                        ${new Date(item.timestamp).toLocaleString()}
+                    </div>
+                `;
+                
+                div.addEventListener('click', () => {
+                    useHistoryItem(item);
+                });
+                
+                historyList.appendChild(div);
+            });
+        }
+
+        function getHistory() {
+            try {
+                return JSON.parse(localStorage.getItem('commitMessageHistory') || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        function saveToHistory(message) {
+            const history = getHistory();
+            history.unshift({
+                message: message,
+                timestamp: new Date().toISOString()
+            });
+            
+            // Keep only the last 20 items
+            if (history.length > 20) {
+                history.pop();
+            }
+            
+            try {
+                localStorage.setItem('commitMessageHistory', JSON.stringify(history));
+            } catch (e) {
+                console.warn('Could not save history:', e);
+            }
+        }
+
+        function useHistoryItem(item) {
+            document.getElementById('diffInput').value = item.diff || '';
+            if (item.diff) {
+                generateCommitMessages();
+            }
+            closeHistory();
+        }
+
+        // Enhanced diff parsing and analysis
+        function parseDiff(diffText) {
+            const lines = diffText.split('\n');
+            const analysis = {
+                filesChanged: new Set(),
+                linesAdded: 0,
+                linesDeleted: 0,
+                fileTypes: new Set(),
+                changes: [],
+                complexity: 'Low',
+                changeTypes: []
+            };
+
+            let currentFile = null;
+            let inHunk = false;
+            let addedLines = 0;
+            let deletedLines = 0;
+
+            for (const line of lines) {
+                if (line.startsWith('diff --git')) {
+                    const match = line.match(/diff --git a\/(.*?) b\/(.*)/);
+                    if (match) {
+                        currentFile = match[1];
+                        analysis.filesChanged.add(currentFile);
+                        const ext = currentFile.split('.').pop();
+                        if (ext) analysis.fileTypes.add(ext);
+                    }
+                    inHunk = false;
+                } else if (line.startsWith('@@')) {
+                    inHunk = true;
+                    const match = line.match(/@@ -(\d+),?(\d*) \+(\d+),?(\d*) @@/);
+                    if (match) {
+                        addedLines = 0;
+                        deletedLines = 0;
+                    }
+                } else if (inHunk) {
+                    if (line.startsWith('+') && !line.startsWith('+++')) {
+                        analysis.linesAdded++;
+                        addedLines++;
+                    } else if (line.startsWith('-') && !line.startsWith('---')) {
+                        analysis.linesDeleted++;
+                        deletedLines++;
+                    }
+                }
+            }
+
+            // Determine complexity
+            const totalChanges = analysis.linesAdded + analysis.linesDeleted;
+            const fileCount = analysis.filesChanged.size;
+            
+            if (totalChanges > 100 || fileCount > 10) {
+                analysis.complexity = 'High';
+            } else if (totalChanges > 30 || fileCount > 3) {
+                analysis.complexity = 'Medium';
+            }
+
+            // Detect change types with more advanced logic
+            analysis.changeTypes = detectChangeTypes(diffText);
+            
+            return analysis;
+        }
+
+        function detectChangeTypes(diffText) {
+            const types = new Set();
+            const lowerDiff = diffText.toLowerCase();
+
+            // More comprehensive change type detection
+            const typePatterns = {
+                'feat': [/add.*feature/, /implement.*feature/, /new.*function/],
+                'fix': [/fix.*bug/, /resolve.*issue/, /error.*handling/],
+                'docs': [/update.*readme/, /documentation/, /add.*comment/],
+                'style': [/css/, /style/, /design/, /ui.*update/],
+                'refactor': [/refactor/, /restructure/, /clean.*up/, /optimize/],
+                'test': [/test/, /spec/, /coverage/, /add.*test/],
+                'config': [/config/, /package\.json/, /\.yml/, /\.yaml/],
+                'chore': [/dependency/, /build/, /ci\/cd/],
+                'perf': [/performance/, /optimize/, /speed.*up/]
+            };
+
+            for (const [type, patterns] of Object.entries(typePatterns)) {
+                for (const pattern of patterns) {
+                    if (pattern.test(lowerDiff)) {
+                        types.add(type);
+                        break;
+                    }
+                }
+            }
+
+            // Default to 'feat' if no specific types detected
+            return types.size > 0 ? Array.from(types) : ['feat'];
+        }
+
+        // NEW: AI-powered insights generation
+        function generateAIInsights(analysis) {
+            const insights = [];
+            
+            // Code quality insights
+            if (analysis.linesAdded > 100) {
+                insights.push({
+                    icon: 'fas fa-code',
+                    title: 'Large Commit Detected',
+                    content: 'This commit contains a significant number of changes. Consider breaking it into smaller, more focused commits for better code review and version control.',
+                    type: 'warning'
+                });
+            }
+            
+            // File type insights
+            if (Array.from(analysis.fileTypes).some(type => ['js', 'ts', 'py', 'java'].includes(type))) {
+                insights.push({
+                    icon: 'fas fa-cogs',
+                    title: 'Logic Changes Detected',
+                    content: 'This commit appears to modify application logic. Ensure you have appropriate test coverage for these changes.',
+                    type: 'info'
+                });
+            }
+            
+            // Complexity insights
+            if (analysis.complexity === 'High') {
+                insights.push({
+                    icon: 'fas fa-exclamation-triangle',
+                    title: 'High Complexity Changes',
+                    content: 'These changes are complex and may benefit from additional documentation or comments to help other developers understand the modifications.',
+                    type: 'warning'
+                });
+            }
+            
+            // Test-related insights
+            if (analysis.changeTypes.includes('test')) {
+                insights.push({
+                    icon: 'fas fa-vial',
+                    title: 'Test Improvements',
+                    content: 'Great job adding tests! This improves code reliability and makes future refactoring safer.',
+                    type: 'success'
+                });
+            }
+            
+            // Refactoring insights
+            if (analysis.changeTypes.includes('refactor')) {
+                insights.push({
+                    icon: 'fas fa-hands',
+                    title: 'Refactoring Detected',
+                    content: 'Refactoring improves code quality. Ensure behavior remains consistent and consider adding tests if they are missing.',
+                    type: 'info'
+                });
+            }
+            
+            return insights;
+        }
+
+        // Enhanced message generation engine
+        function generateCommitMessages() {
+            const diffInput = document.getElementById('diffInput').value.trim();
+            if (!diffInput) {
+                showNotification('Please paste a git diff first!', 'error');
+                return;
+            }
+
+            // Show loading state with progress animation
+            const generateBtn = document.querySelector('.generate-btn');
+            const generateText = document.getElementById('generateText');
+            generateText.innerHTML = '<span class="loading"></span> Analyzing...';
+            generateBtn.disabled = true;
+            
+            // Animate progress bar
+            const progressBar = document.getElementById('analysisProgress');
+            let progress = 0;
+            const progressInterval = setInterval(() => {
+                progress += 5;
+                progressBar.style.width = `${progress}%`;
+                if (progress >= 100) clearInterval(progressInterval);
+            }, 100);
+
+            // Simulate AI processing with a timeout
+            setTimeout(() => {
+                currentDiff = diffInput;
+                analysisData = parseDiff(diffInput);
+                
+                updateStats();
+                showAnalysis();
+                
+                // NEW: Generate AI insights
+                const insights = generateAIInsights(analysisData);
+                displayInsights(insights);
+                
+                const suggestions = createCommitSuggestions();
+                displaySuggestions(suggestions);
+                
+                // Reset button and progress bar
+                generateText.innerHTML = 'Generate Commit Messages';
+                generateBtn.disabled = false;
+                progressBar.style.width = '0%';
+                clearInterval(progressInterval);
+            }, 1500);
+        }
+
+        function createCommitSuggestions() {
+            const descriptive = document.getElementById('descriptiveSlider').value;
+            const casual = document.getElementById('casualSlider').value;
+            const epic = document.getElementById('epicSlider').value;
+            const includeScope = document.getElementById('includeScope').checked;
+            const conventionalCommits = document.getElementById('conventionalCommits').checked;
+            const includeEmoji = document.getElementById('includeEmoji').checked;
+            const multipleOptions = document.getElementById('multipleOptions').checked;
+            const creativity = document.getElementById('creativitySlider').value;
+            const length = document.getElementById('lengthSlider').value;
+
+            const suggestions = [];
+            const changeTypes = analysisData.changeTypes;
+            const filesChanged = Array.from(analysisData.filesChanged);
+            
+            // Generate primary suggestion for each change type
+            for (const type of changeTypes) {
+                const suggestion = generateSingleMessage(type, {
+                    descriptive: parseInt(descriptive),
+                    casual: parseInt(casual),
+                    epic: parseInt(epic),
+                    creativity: parseInt(creativity),
+                    length: parseInt(length),
+                    includeScope,
+                    conventionalCommits,
+                    includeEmoji,
+                    filesChanged,
+                    analysis: analysisData
+                });
+                
+                suggestions.push({
+                    type: type,
+                    message: suggestion,
+                    variant: 'primary',
+                    score: calculateRelevanceScore(type, analysisData)
+                });
+
+                if (multipleOptions) {
+                    // Generate alternative versions
+                    const alternatives = generateAlternativeMessages(type, {
+                        descriptive: parseInt(descriptive),
+                        casual: parseInt(casual),
+                        epic: parseInt(epic),
+                        creativity: parseInt(creativity),
+                        length: parseInt(length),
+                        includeScope,
+                        conventionalCommits,
+                        includeEmoji,
+                        filesChanged,
+                        analysis: analysisData
+                    });
+                    
+                    suggestions.push(...alternatives);
+                }
+            }
+
+            // Sort by relevance score
+            suggestions.sort((a, b) => b.score - a.score);
+            
+            generatedSuggestions = suggestions;
+            return suggestions;
+        }
+
+        function calculateRelevanceScore(type, analysis) {
+            let score = 50; // Base score
+            
+            // Adjust based on change type prevalence in diff
+            const typePatterns = {
+                'feat': [/add.*feature/, /implement.*feature/, /new.*function/],
+                'fix': [/fix.*bug/, /resolve.*issue/, /error.*handling/],
+                'docs': [/update.*readme/, /documentation/, /add.*comment/],
+                'style': [/css/, /style/, /design/, /ui.*update/],
+                'refactor': [/refactor/, /restructure/, /clean.*up/, /optimize/],
+                'test': [/test/, /spec/, /coverage/, /add.*test/],
+            };
+            
+            const diffText = currentDiff.toLowerCase();
+            for (const pattern of typePatterns[type] || []) {
+                if (pattern.test(diffText)) {
+                    score += 20;
+                    break;
+                }
+            }
+            
+            // Adjust based on complexity
+            if (analysis.complexity === 'High') score += 10;
+            if (analysis.complexity === 'Medium') score += 5;
+            
+            return Math.min(100, score);
+        }
+
+        function generateSingleMessage(type, options) {
+            const { descriptive, casual, epic, creativity, length, includeScope, conventionalCommits, includeEmoji, filesChanged, analysis } = options;
+            
+            let message = '';
+            let emoji = '';
+            let scope = '';
+            
+            // Enhanced emoji mapping
+            const emojiMap = {
+                feat: '✨',
+                fix: '🐛',
+                docs: '📚',
+                style: '💄',
+                refactor: '♻️',
+                test: '✅',
+                config: '⚙️',
+                chore: '🔧',
+                perf: '🚀'
+            };
+
+            if (includeEmoji) {
+                emoji = emojiMap[type] || '🔧';
+            }
+
+            // Scope detection with multiple file logic
+            if (includeScope) {
+                if (filesChanged.length === 1) {
+                    const file = filesChanged[0];
+                    const parts = file.split('/');
+                    scope = parts.length > 1 ? parts[0] : file.split('.')[0];
+                } else {
+                    // Find common prefix for multiple files
+                    const commonPrefix = findCommonPrefix(filesChanged);
+                    if (commonPrefix) {
+                        scope = commonPrefix;
+                    } else {
+                        scope = 'multiple';
+                    }
+                }
+            }
+
+            // Build base message
+            let baseMessage = '';
+            
+            if (conventionalCommits) {
+                baseMessage += type;
+                if (scope) baseMessage += `(${scope})`;
+                baseMessage += ': ';
+            }
+
+            // Generate description based on tone and creativity
+            const description = generateDescription(type, analysis, { 
+                descriptive, 
+                casual, 
+                epic, 
+                creativity,
+                length 
+            });
+            
+            message = (emoji ? emoji + ' ' : '') + baseMessage + description;
+            
+            return message;
+        }
+
+        function findCommonPrefix(strings) {
+            if (strings.length === 0) return '';
+            
+            let prefix = strings[0];
+            
+            for (let i = 1; i < strings.length; i++) {
+                while (strings[i].indexOf(prefix) !== 0) {
+                    prefix = prefix.substring(0, prefix.length - 1);
+                    if (prefix === '') return '';
+                }
+            }
+            
+            return prefix;
+        }
+
+        function generateDescription(type, analysis, tones) {
+            const { descriptive, casual, epic, creativity, length } = tones;
+            const filesCount = analysis.filesChanged.size;
+            const totalChanges = analysis.linesAdded + analysis.linesDeleted;
+            
+            // Expanded descriptions with more variety
+            const descriptions = {
+                feat: {
+                    base: ['add', 'implement', 'introduce'],
+                    object: ['feature', 'functionality', 'capability'],
+                    descriptive: ['comprehensive', 'new', 'enhanced'],
+                    casual: ['cool new', 'awesome', 'handy'],
+                    epic: ['groundbreaking', 'revolutionary', 'game-changing']
+                },
+                fix: {
+                    base: ['fix', 'resolve', 'address'],
+                    object: ['issue', 'bug', 'problem'],
+                    descriptive: ['critical', 'annoying', 'reported'],
+                    casual: ['pesky', 'annoying', 'weird'],
+                    epic: ['notorious', 'long-standing', 'critical']
+                },
+                docs: {
+                    base: ['update', 'improve', 'enhance'],
+                    object: ['documentation', 'docs', 'readme'],
+                    descriptive: ['comprehensive', 'detailed', 'clear'],
+                    casual: ['docs', 'readme', 'instructions'],
+                    epic: ['comprehensive', 'masterpiece', 'exceptional']
+                }
+                // Additional types would be defined here...
+            };
+
+            const typeDescs = descriptions[type] || descriptions.feat;
+            
+            // Select random words based on creativity
+            const creativityLevel = creativity / 100;
+            const randomBase = Math.random() < creativityLevel ? 
+                typeDescs.base[Math.floor(Math.random() * typeDescs.base.length)] : typeDescs.base[0];
+                
+            const randomObject = Math.random() < creativityLevel ? 
+                typeDescs.object[Math.floor(Math.random() * typeDescs.object.length)] : typeDescs.object[0];
+            
+            let adjective = '';
+            
+            if (epic > 70) {
+                adjective = typeDescs.epic[Math.floor(Math.random() * typeDescs.epic.length)];
+            } else if (casual > 70) {
+                adjective = typeDescs.casual[Math.floor(Math.random() * typeDescs.casual.length)];
+            } else if (descriptive > 70) {
+                adjective = typeDescs.descriptive[Math.floor(Math.random() * typeDescs.descriptive.length)];
+            }
+            
+            let description = `${randomBase} ${adjective ? adjective + ' ' : ''}${randomObject}`;
+            
+            // Add context based on changes and length preference
+            if (length > 50) {
+                if (filesCount > 1) {
+                    description += ` across ${filesCount} files`;
+                }
+                
+                if (length > 70 && totalChanges > 20) {
+                    description += ` with ${totalChanges} changes`;
+                }
+            }
+
+            return description;
+        }
+
+        function generateAlternativeMessages(type, options) {
+            const alternatives = [];
+            
+            // Generate concise version
+            const conciseOptions = { ...options, descriptive: 20, length: 30 };
+            alternatives.push({
+                type: type,
+                message: generateSingleMessage(type, conciseOptions),
+                variant: 'concise',
+                score: 40
+            });
+
+            // Generate detailed version
+            const detailedOptions = { ...options, descriptive: 80, length: 80 };
+            alternatives.push({
+                type: type,
+                message: generateSingleMessage(type, detailedOptions),
+                variant: 'detailed',
+                score: 45
+            });
+
+            // Generate creative version
+            const creativeOptions = { ...options, creativity: 90 };
+            alternatives.push({
+                type: type,
+                message: generateSingleMessage(type, creativeOptions),
+                variant: 'creative',
+                score: 35
+            });
+
+            return alternatives;
+        }
+
+        // NEW: Display AI insights
+        function displayInsights(insights) {
+            const insightsPanel = document.getElementById('insightsPanel');
+            const insightsContent = document.getElementById('insightsContent');
+            
+            insightsContent.innerHTML = '';
+            
+            if (insights.length === 0) {
+                insightsPanel.style.display = 'none';
+                return;
+            }
+            
+            insightsPanel.style.display = 'block';
+            
+            insights.forEach(insight => {
+                const div = document.createElement('div');
+                div.className = 'insight-item';
+                div.innerHTML = `
+                    <div class="insight-icon">
+                        <i class="${insight.icon}"></i>
+                    </div>
+                    <div>
+                        <h3 style="margin-bottom: 5px;">${insight.title}</h3>
+                        <p style="color: var(--text-secondary);">${insight.content}</p>
+                    </div>
+                `;
+                
+                insightsContent.appendChild(div);
+            });
+        }
+
+        // UI Updates
+        function updateStats() {
+            document.getElementById('filesChanged').textContent = analysisData.filesChanged.size;
+            document.getElementById('linesAdded').textContent = analysisData.linesAdded;
+            document.getElementById('linesDeleted').textContent = analysisData.linesDeleted;
+            document.getElementById('complexity').textContent = analysisData.complexity;
+        }
+
+        function showAnalysis() {
+            const analysisSection = document.getElementById('analysisSection');
+            const analysisGrid = document.getElementById('analysisGrid');
+            
+            analysisGrid.innerHTML = '';
+            
+            const analysisItems = [
+                {
+                    title: 'Change Types Detected',
+                    content: analysisData.changeTypes.join(', ') || 'General changes',
+                    icon: 'fas fa-tags'
+                },
+                {
+                    title: 'File Types',
+                    content: Array.from(analysisData.fileTypes).join(', ') || 'Various',
+                    icon: 'fas fa-file-code'
+                },
+                {
+                    title: 'Impact Assessment',
+                    content: `${analysisData.complexity} complexity with ${analysisData.linesAdded + analysisData.linesDeleted} total changes`,
+                    icon: 'fas fa-chart-line'
+                },
+                {
+                    title: 'Recommendation',
+                    content: getRecommendation(),
+                    icon: 'fas fa-lightbulb'
+                }
+            ];
+
+            analysisItems.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'analysis-item fade-in';
+                div.innerHTML = `
+                    <h3 style="margin-bottom: 8px; color: var(--primary); font-size: 1rem;">
+                        <i class="${item.icon}"></i> ${item.title}
+                    </h3>
+                    <p style="color: var(--text-secondary);">${item.content}</p>
+                `;
+                analysisGrid.appendChild(div);
+            });
+
+            analysisSection.style.display = 'block';
+        }
+
+        function getRecommendation() {
+            const complexity = analysisData.complexity;
+            const filesCount = analysisData.filesChanged.size;
+            
+            if (complexity === 'High') {
+                return 'Consider breaking this into smaller commits for better tracking';
+            } else if (filesCount > 5) {
+                return 'Multiple files changed - ensure commit message covers all changes';
+            } else {
+                return 'Good commit size - clear and focused changes';
+            }
+        }
+
+        function displaySuggestions(suggestions) {
+            const container = document.getElementById('suggestions');
+            const suggestionsContainer = document.getElementById('suggestionsContainer');
+            
+            container.innerHTML = '';
+            
+            if (suggestions.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">No suggestions generated. Try a different diff or adjust your settings.</p>';
+                suggestionsContainer.style.display = 'block';
+                return;
+            }
+            
+            suggestions.forEach((suggestion, index) => {
+                const div = document.createElement('div');
+                div.className = 'suggestion-item fade-in';
+                div.style.animationDelay = `${index * 0.1}s`;
+                
+                const variantLabels = {
+                    'primary': 'Recommended',
+                    'concise': 'Concise',
+                    'detailed': 'Detailed',
+                    'creative': 'Creative'
+                };
+                
+                div.innerHTML = `
+                    <div class="suggestion-header">
+                        <span class="suggestion-type">${variantLabels[suggestion.variant] || 'Standard'}</span>
+                        <div class="suggestion-actions">
+                            <button class="copy-btn tooltip" onclick="copyToClipboard('${suggestion.message.replace(/'/g, "\\'")}', this)">
+                                <i class="fas fa-copy"></i> Copy
+                                <span class="tooltiptext">Copy to clipboard</span>
+                            </button>
+                            <button class="favorite-btn tooltip" onclick="toggleFavorite(${index})">
+                                <i class="fas fa-star"></i> Save
+                                <span class="tooltiptext">Save as favorite</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="suggestion-message">${suggestion.message}</div>
+                    ${suggestion.score ? `<div style="margin-top: 10px; font-size: 0.8rem; color: var(--text-secondary);">
+                        <i class="fas fa-bolt"></i> Relevance: ${suggestion.score}%
+                    </div>` : ''}
+                `;
+                
+                div.onclick = (e) => {
+                    if (!e.target.matches('button') && !e.target.matches('i')) {
+                        selectSuggestion(div, suggestion.message);
+                    }
+                };
+                
+                container.appendChild(div);
+            });
+            
+            suggestionsContainer.style.display = 'block';
+        }
+
+        // Interactive features
+        function selectSuggestion(element, message) {
+            // Remove previous selections
+            document.querySelectorAll('.suggestion-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            
+            // Select current
+            element.classList.add('selected');
+            
+            // Copy to clipboard automatically
+            copyToClipboard(message);
+            
+            // Save to history
+            saveToHistory({
+                message: message,
+                diff: currentDiff,
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        function copyToClipboard(text, button = null) {
+            navigator.clipboard.writeText(text).then(() => {
+                if (button) {
+                    const originalHtml = button.innerHTML;
+                    button.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                    button.style.background = 'var(--secondary)';
+                    button.style.color = 'white';
+                    button.style.borderColor = 'var(--secondary)';
+                    
+                    setTimeout(() => {
+                        button.innerHTML = originalHtml;
+                        button.style.background = '';
+                        button.style.color = '';
+                        button.style.borderColor = '';
+                    }, 2000);
+                } else {
+                    showNotification('Copied to clipboard!');
+                }
+            }).catch(err => {
+                console.error('Failed to copy: ', err);
+                showNotification('Failed to copy to clipboard', 'error');
+            });
+        }
+
+        function toggleFavorite(index) {
+            const favorites = getFavorites();
+            const suggestion = generatedSuggestions[index];
+            
+            const existingIndex = favorites.findIndex(fav => fav.message === suggestion.message);
+            
+            if (existingIndex > -1) {
+                favorites.splice(existingIndex, 1);
+                showNotification('Removed from favorites');
+            } else {
+                favorites.push({
+                    message: suggestion.message,
+                    type: suggestion.type,
+                    timestamp: new Date().toISOString()
+                });
+                showNotification('Added to favorites!');
+            }
+            
+            saveFavorites(favorites);
+        }
+
+        function getFavorites() {
+            try {
+                return JSON.parse(localStorage.getItem('commitMessageFavorites') || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        function saveFavorites(favorites) {
+            try {
+                localStorage.setItem('commitMessageFavorites', JSON.stringify(favorites));
+            } catch (e) {
+                console.warn('Could not save favorites:', e);
+            }
+        }
+
+        function showNotification(message, type = 'success') {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = `toast ${type}`;
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i>
+                <span>${message}</span>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Show notification
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 10);
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        // Advanced features
+        function exportSuggestions() {
+            const exportData = {
+                timestamp: new Date().toISOString(),
+                diff: currentDiff,
+                analysis: analysisData,
+                suggestions: generatedSuggestions,
+                settings: {
+                    descriptive: document.getElementById('descriptiveSlider').value,
+                    casual: document.getElementById('casualSlider').value,
+                    epic: document.getElementById('epicSlider').value,
+                    includeScope: document.getElementById('includeScope').checked,
+                    conventionalCommits: document.getElementById('conventionalCommits').checked,
+                    includeEmoji: document.getElementById('includeEmoji').checked,
+                }
+            };
+            
+            const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `commit-suggestions-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showNotification('Export completed successfully!');
+        }
+
+        // Real-time diff analysis
+        document.getElementById('diffInput').addEventListener('input', function(e) {
+            const diffText = e.target.value;
+            if (diffText.length > 10) {
+                const quickAnalysis = parseDiff(diffText);
+                updateQuickStats(quickAnalysis);
+            }
+        });
+
+        function updateQuickStats(analysis) {
+            document.getElementById('filesChanged').textContent = analysis.filesChanged.size;
+            document.getElementById('linesAdded').textContent = analysis.linesAdded;
+            document.getElementById('linesDeleted').textContent = analysis.linesDeleted;
+            document.getElementById('complexity').textContent = analysis.complexity;
+        }
+
+        // Initialize with sample content after a short delay
+        window.addEventListener('load', function() {
+            // Initialize highlight.js for code syntax highlighting
+            hljs.highlightAll();
+            
+            // Add sample diff for demo after a delay
+            setTimeout(() => {
+                const sampleDiff = `diff --git a/src/components/UserProfile.js b/src/components/UserProfile.js
+index 1234567..abcdefg 100644
+--- a/src/components/UserProfile.js
++++ b/src/components/UserProfile.js
+@@ -15,6 +15,14 @@ const UserProfile = ({ user }) => {
+   const [loading, setLoading] = useState(false);
+   const [error, setError] = useState(null);
+ 
++  const handleAvatarUpload = async (file) => {
++    setLoading(true);
++    try {
++      await uploadAvatar(file);
++    } catch (err) {
++      setError('Failed to upload avatar');
++    }
++    setLoading(false);
++  };
++
+   return (
+     <div className="user-profile">`;
+                
+                // Create demo button
+                const demoBtn = document.createElement('button');
+                demoBtn.innerHTML = '<i class="fas fa-rocket"></i> Try Demo';
+                demoBtn.style.cssText = `
+                    position: fixed;
+                    bottom: 20px;
+                    left: 20px;
+                    background: var(--gradient-primary);
+                    color: white;
+                    border: none;
+                    padding: 12px 20px;
+                    border-radius: 25px;
+                    cursor: pointer;
+                    box-shadow: var(--shadow);
+                    font-weight: 500;
+                    transition: var(--transition);
+                    z-index: 1000;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                `;
+                
+                demoBtn.onclick = () => {
+                    document.getElementById('diffInput').value = sampleDiff;
+                    generateCommitMessages();
+                    document.body.removeChild(demoBtn);
+                };
+                
+                demoBtn.onmouseover = () => {
+                    demoBtn.style.transform = 'translateY(-2px)';
+                    demoBtn.style.boxShadow = 'var(--shadow-hover)';
+                };
+                
+                demoBtn.onmouseout = () => {
+                    demoBtn.style.transform = '';
+                    demoBtn.style.boxShadow = 'var(--shadow)';
+                };
+                
+                document.body.appendChild(demoBtn);
+            }, 2000);
+        });
+
+        // Add enhanced animations
+        const style = document.createElement('style');
+        style.textContent = `
+            .slide-up {
+                transform: translateY(20px);
+                opacity: 0;
+                animation: slideUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            }
+            
+            @keyframes slideUp {
+                to {
+                    transform: translateY(0);
+                    opacity: 1;
+                }
+            }
+            
+            .generate-btn:hover {
+                background: linear-gradient(135deg, var(--primary-dark), var(--secondary));
+            }
+            
+            .suggestion-item {
+                transform: translateY(20px);
+                opacity: 0;
+                animation: slideUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            }
+            
+            .stat-card:nth-child(1) { animation-delay: 0.1s; }
+            .stat-card:nth-child(2) { animation-delay: 0.2s; }
+            .stat-card:nth-child(3) { animation-delay: 0.3s; }
+            .stat-card:nth-child(4) { animation-delay: 0.4s; }
+            
+            .analysis-item:nth-child(1) { animation-delay: 0.1s; }
+            .analysis-item:nth-child(2) { animation-delay: 0.2s; }
+            .analysis-item:nth-child(3) { animation-delay: 0.3s; }
+            .analysis-item:nth-child(4) { animation-delay: 0.4s; }
+
+            /* Focus styles for accessibility */
+            .generate-btn:focus,
+            .copy-btn:focus,
+            .favorite-btn:focus,
+            .diff-input:focus,
+            .slider:focus {
+                outline: 3px solid rgba(26, 115, 232, 0.3);
+                outline-offset: 2px;
+            }
+
+            /* Shimmer effect for loading */
+            .shimmer {
+                background: linear-gradient(
+                    90deg,
+                    rgba(255,255,255,0) 0%,
+                    rgba(255,255,255,0.2) 20%,
+                    rgba(255,255,255,0.5) 60%,
+                    rgba(255,255,255,0) 100%
+                );
+                background-size: 200% 100%;
+                animation: shimmer 2s infinite;
+            }
+
+            @keyframes shimmer {
+                0% { background-position: -200% 0; }
+                100% { background-position: 200% 0; }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
