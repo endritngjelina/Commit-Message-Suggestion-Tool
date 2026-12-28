@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Commit - Professional Git Message Generator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4CAF50;
+            --primary-dark: #388E3C;
+            --secondary: #2196F3;
+            --secondary-dark: #1976D2;
+            --accent: #FF9800;
+            --danger: #F44336;
+            --success: #4CAF50;
+            --warning: #FFC107;
+            --info: #2196F3;
+            
+            --bg-primary: #f8f9fa;
+            --bg-secondary: #ffffff;
+            --bg-dark: #1e293b;
+            --bg-darker: #0f172a;
+            
+            --text-primary: #333333;
+            --text-secondary: #666666;
+            --text-light: #ffffff;
+            --text-muted: #94a3b8;
+            
+            --border-color: #e2e8f0;
+            --border-radius: 12px;
+            --border-radius-lg: 16px;
+            
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            
+            --transition: all 0.3s ease;
+            --transition-bounce: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            
+            --primary-gradient: linear-gradient(135deg, #4CAF50, #2196F3);
+            --secondary-gradient: linear-gradient(135deg, #667eea, #764ba2);
+            --success-gradient: linear-gradient(135deg, #4CAF50, #2E7D32);
+            --warning-gradient: linear-gradient(135deg, #FF9800, #F57C00);
+            --danger-gradient: linear-gradient(135deg, #F44336, #D32F2F);
+        }
+
+        .dark-mode {
+            --bg-primary: #1e293b;
+            --bg-secondary: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border-color: #475569;
+            --bg-dark: #0f172a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            transition: var(--transition);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: var(--bg-secondary);
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            transition: var(--transition);
+        }
+
+        .header {
+            background: var(--primary-gradient);
+            color: var(--text-light);
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 20%, transparent 20%);
+            background-size: 20px 20px;
+            animation: float 20s infinite linear;
+        }
+
+        @keyframes float {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .theme-toggle {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            backdrop-filter: blur(10px);
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(30deg);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        @media (max-width: 992px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .input-section, .output-section {
+            background: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+
+        .section-title {
+            font-size: 1.4em;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: var(--primary-gradient);
+            border-radius: 2px;
+        }
+
+        .diff-input-container {
+            position: relative;
+        }
+
+        .diff-input {
+            width: 100%;
+            height: 300px;
+            border: 2px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            font-family: 'Fira Code', 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: var(--transition);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .diff-input:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.1);
+        }
+
+        .input-actions {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .input-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .input-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .controls {
+            margin: 32px 0;
+            display: grid;
+            gap: 24px;
+        }
+
+        .slider-group {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .slider-group:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .slider-value {
+            font-weight: 700;
+            color: var(--primary);
+            min-width: 30px;
+            text-align: right;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border-color);
+            outline: none;
+            -webkit-appearance: none;
+            transition: var(--transition);
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            box-shadow: var(--shadow-md);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            cursor: pointer;
+            border: none;
+            box-shadow: var(--shadow);
+        }
+
+        .generate-btn {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            border-radius: 50px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .generate-btn:active {
+            transform: translateY(0);
+        }
+
+        .generate-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .generate-btn:hover::before {
+            left: 100%;
+        }
+
+        .suggestions-container {
+            display: grid;
+            gap: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .suggestion-card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .suggestion-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: var(--primary-gradient);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .suggestion-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--secondary);
+        }
+
+        .suggestion-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .suggestion-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .suggestion-description {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+
+        .copy-feedback {
+            position: fixed;
+            top: 32px;
+            right: 32px;
+            background: var(--success-gradient);
+            color: white;
+            padding: 20px 28px;
+            border-radius: 16px;
+            transform: translateX(400px) scale(0.8);
+            transition: var(--transition-bounce);
+            z-index: 1000;
+            box-shadow: var(--shadow-lg);
+            font-weight: 700;
+            font-size: 0.95rem;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .copy-feedback::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+            border-radius: 16px;
+        }
+
+        .copy-feedback.show {
+            transform: translateX(0) scale(1);
+            animation: slideInBounce 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes slideInBounce {
+            0% {
+                transform: translateX(400px) scale(0.6);
+                opacity: 0;
+            }
+            60% {
+                transform: translateX(-15px) scale(1.1);
+                opacity: 1;
+            }
+            80% {
+                transform: translateX(5px) scale(0.95);
+            }
+            100% {
+                transform: translateX(0) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .copy-feedback-icon {
+            font-size: 1.2rem;
+            animation: bounce 0.6s ease-in-out;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-5px);
+            }
+            60% {
+                transform: translateY(-3px);
+            }
+        }
+
+        .stats-panel {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 40px;
+            border-radius: var(--border-radius-lg);
+            margin: 40px 48px 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 32px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stats-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at top right, rgba(255,255,255,0.1), transparent 70%);
+        }
+
+        .stat-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            position: relative;
+            z-index: 1;
+            transition: var(--transition);
+        }
+
+        .stat-item:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border-color);
+            border-top: 3px solid var(--secondary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            margin-top: 30px;
+            padding: 0 30px 30px;
+        }
+
+        .feature-card {
+            background: var(--bg-primary);
+            border-radius: var(--border-radius);
+            padding: 25px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            border: 1px solid var(--border-color);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .feature-icon {
+            font-size: 2.5em;
+            margin-bottom: 15px;
+            display: block;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .feature-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+
+        .feature-description {
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .floating-action {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-lg);
+            cursor: pointer;
+            z-index: 900;
+            transition: var(--transition);
+            border: none;
+        }
+
+        .floating-action:hover {
+            transform: scale(1.1) rotate(15deg);
+        }
+
+        .tooltip {
+            position: absolute;
+            bottom: 70px;
+            right: 0;
+            background: var(--bg-dark);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+        }
+
+        .floating-action:hover .tooltip {
+            opacity: 1;
+            bottom: 80px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+                padding: 0 20px 20px;
+            }
+
+            .stats-panel {
+                margin: 20px;
+                padding: 20px;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 16px;
+            }
+
+            .copy-feedback {
+                top: 20px;
+                right: 20px;
+                left: 20px;
+                text-align: center;
+            }
+        }
+
+        /* History Panel */
+        .history-panel {
+            background: var(--bg-primary);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-top: 30px;
+            border: 1px solid var(--border-color);
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .history-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .history-items {
+            display: grid;
+            gap: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .history-item:hover {
+            border-color: var(--secondary);
+            transform: translateX(5px);
+        }
+
+        .history-message {
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .history-date {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-content">
+                <div>
+                    <h1>🚀 Smart Commit</h1>
+                    <p>AI-Powered Git Commit Message Generator</p>
+                </div>
+                <button class="theme-toggle" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="input-section">
+                <h2 class="section-title">📝 Git Diff Input</h2>
+                <div class="diff-input-container">
+                    <textarea 
+                        class="diff-input" 
+                        id="diffInput" 
+                        placeholder="Paste your git diff here...
+
+Example:
+diff --git a/src/auth.js b/src/auth.js
+index 1234567..abcdefg 100644
+--- a/src/auth.js
++++ b/src/auth.js
+@@ -15,6 +15,10 @@ function authenticate(user) {
+   if (!user.email) {
+     throw new Error('Email required');
+   }
++  
++  if (!user.password) {
++    throw new Error('Password required');
++  }
+   
+   return validateUser(user);
+ }"
+                    ></textarea>
+                    <div class="input-actions">
+                        <button class="input-btn" id="clearBtn">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                        <button class="input-btn" id="formatBtn">
+                            <i class="fas fa-indent"></i> Format
+                        </button>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <div class="slider-group">
+                        <div class="slider-label">
+                            <span><i class="fas fa-bullseye"></i> Descriptive Level</span>
+                            <span class="slider-value" id="descriptiveValue">50</span>
+                        </div>
+                        <input type="range" id="descriptiveSlider" class="slider" min="0" max="100" value="50">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label">
+                            <span><i class="fas fa-smile"></i> Casual Tone</span>
+                            <span class="slider-value" id="casualValue">30</span>
+                        </div>
+                        <input type="range" id="casualSlider" class="slider" min="0" max="100" value="30">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label">
+                            <span><i class="fas fa-fire"></i> Epic Factor</span>
+                            <span class="slider-value" id="epicValue">20</span>
+                        </div>
+                        <input type="range" id="epicSlider" class="slider" min="0" max="100" value="20">
+                    </div>
+
+                    <button class="generate-btn" id="generateBtn">
+                        <i class="fas fa-magic"></i> Generate Messages
+                    </button>
+                </div>
+            </div>
+
+            <div class="output-section">
+                <h2 class="section-title">💡 Suggested Messages</h2>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing diff and generating commit messages...</p>
+                </div>
+
+                <div class="suggestions-container" id="suggestionsContainer">
+                    <div class="suggestion-card">
+                        <div class="suggestion-title"><i class="fas fa-lightbulb"></i> Ready to analyze your changes!</div>
+                        <div class="suggestion-description">
+                            Paste your git diff in the input area and adjust the tone sliders to get personalized commit message suggestions.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="history-panel">
+                    <div class="history-header">
+                        <div class="history-title"><i class="fas fa-history"></i> Recent Messages</div>
+                        <button class="input-btn" id="clearHistoryBtn">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                    </div>
+                    <div class="history-items" id="historyItems">
+                        <!-- History items will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-panel" id="statsPanel">
+            <div class="stat-item">
+                <div class="stat-number" id="filesChanged">0</div>
+                <div class="stat-label">Files Modified</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="linesAdded">0</div>
+                <div class="stat-label">Lines Added</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="linesRemoved">0</div>
+                <div class="stat-label">Lines Removed</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="complexity">Low</div>
+                <div class="stat-label">Complexity</div>
+            </div>
+        </div>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <span class="feature-icon">🤖</span>
+                <h3 class="feature-title">Smart Analysis</h3>
+                <p class="feature-description">Advanced parsing of git diffs to understand code changes and generate contextually relevant commit messages.</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">🎚️</span>
+                <h3 class="feature-title">Tone Control</h3>
+                <p class="feature-description">Customize your commit style with descriptive, casual, and epic tone sliders for perfect team alignment.</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">📊</span>
+                <h3 class="feature-title">Change Analytics</h3>
+                <p class="feature-description">Real-time statistics showing files modified, lines changed, and complexity assessment of your changes.</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">⚡</span>
+                <h3 class="feature-title">Instant Copy</h3>
+                <p class="feature-description">One-click copying of generated commit messages with visual feedback and clipboard integration.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="copy-feedback" id="copyFeedback">
+        <span class="copy-feedback-icon">✅</span>
+        Commit message copied to clipboard!
+    </div>
+
+    <button class="floating-action" id="floatingGenerateBtn">
+        <i class="fas fa-bolt"></i>
+        <span class="tooltip">Quick Generate (Ctrl+Enter)</span>
+    </button>
+
+    <script>
+        // Enhanced commit message generation system
+        class CommitMessageGenerator {
+            constructor() {
+                this.diffAnalysis = null;
+                this.initializeSliders();
+                this.bindEvents();
+                this.loadHistory();
+            }
+
+            initializeSliders() {
+                const sliders = ['descriptive', 'casual', 'epic'];
+                sliders.forEach(type => {
+                    const slider = document.getElementById(`${type}Slider`);
+                    const value = document.getElementById(`${type}Value`);
+                    
+                    slider.addEventListener('input', (e) => {
+                        value.textContent = e.target.value;
+                    });
+                });
+            }
+
+            bindEvents() {
+                const diffInput = document.getElementById('diffInput');
+                diffInput.addEventListener('input', () => {
+                    this.analyzeDiff();
+                });
+
+                // Theme toggle
+                document.getElementById('themeToggle').addEventListener('click', () => {
+                    document.body.classList.toggle('dark-mode');
+                    const icon = document.querySelector('#themeToggle i');
+                    if (document.body.classList.contains('dark-mode')) {
+                        icon.classList.remove('fa-moon');
+                        icon.classList.add('fa-sun');
+                    } else {
+                        icon.classList.remove('fa-sun');
+                        icon.classList.add('fa-moon');
+                    }
+                });
+
+                // Clear button
+                document.getElementById('clearBtn').addEventListener('click', () => {
+                    document.getElementById('diffInput').value = '';
+                    this.analyzeDiff();
+                });
+
+                // Format button
+                document.getElementById('formatBtn').addEventListener('click', () => {
+                    this.formatDiff();
+                });
+
+                // Generate button
+                document.getElementById('generateBtn').addEventListener('click', () => {
+                    this.generateCommitMessages();
+                });
+
+                // Floating generate button
+                document.getElementById('floatingGenerateBtn').addEventListener('click', () => {
+                    this.generateCommitMessages();
+                });
+
+                // Clear history button
+                document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+                    localStorage.removeItem('commitHistory');
+                    this.loadHistory();
+                });
+            }
+
+            formatDiff() {
+                const diffInput = document.getElementById('diffInput');
+                let diffText = diffInput.value.trim();
+                
+                if (!diffText) return;
+                
+                // Simple formatting - ensure proper spacing around diff markers
+                diffText = diffText
+                    .replace(/\n\s*\n/g, '\n\n') // Normalize blank lines
+                    .replace(/(^|\n)(diff|index|---|\+\+\+|@@)/g, '\n$2') // Ensure markers are on new lines
+                    .trim();
+                
+                diffInput.value = diffText;
+                this.analyzeDiff();
+            }
+
+            parseDiff(diffText) {
+                if (!diffText.trim()) return null;
+
+                const analysis = {
+                    files: new Set(),
+                    linesAdded: 0,
+                    linesRemoved: 0,
+                    changes: [],
+                    fileTypes: new Set(),
+                    operations: new Set()
+                };
+
+                const lines = diffText.split('\n');
+                let currentFile = null;
+                let inHunk = false;
+
+                for (const line of lines) {
+                    // File headers
+                    if (line.startsWith('diff --git')) {
+                        const match = line.match(/diff --git a\/(.*) b\/(.*)/);
+                        if (match) {
+                            currentFile = match[1];
+                            analysis.files.add(currentFile);
+                            const ext = currentFile.split('.').pop().toLowerCase();
+                            analysis.fileTypes.add(ext);
+                        }
+                    }
+                    
+                    // Hunk headers
+                    if (line.startsWith('@@')) {
+                        inHunk = true;
+                        continue;
+                    }
+                    
+                    if (inHunk && currentFile) {
+                        if (line.startsWith('+') && !line.startsWith('+++')) {
+                            analysis.linesAdded++;
+                            analysis.changes.push({
+                                type: 'addition',
+                                file: currentFile,
+                                content: line.substring(1).trim()
+                            });
+                        } else if (line.startsWith('-') && !line.startsWith('---')) {
+                            analysis.linesRemoved++;
+                            analysis.changes.push({
+                                type: 'deletion',
+                                file: currentFile,
+                                content: line.substring(1).trim()
+                            });
+                        }
+                    }
+                }
+
+                // Detect operation types
+                this.detectOperations(analysis);
+                
+                return analysis;
+            }
+
+            detectOperations(analysis) {
+                const changes = analysis.changes;
+                
+                // Detect common patterns
+                const hasNewFunction = changes.some(c => 
+                    c.type === 'addition' && 
+                    (c.content.includes('function ') || c.content.includes('def ') || c.content.includes('=>'))
+                );
+                
+                const hasImports = changes.some(c => 
+                    c.type === 'addition' && 
+                    (c.content.includes('import ') || c.content.includes('require('))
+                );
+                
+                const hasTests = Array.from(analysis.files).some(f => 
+                    f.includes('test') || f.includes('spec')
+                );
+                
+                const hasDocs = Array.from(analysis.files).some(f => 
+                    f.includes('.md') || f.includes('README') || f.includes('doc')
+                );
+                
+                const hasConfig = Array.from(analysis.files).some(f => 
+                    f.includes('.json') || f.includes('.yml') || f.includes('.yaml') || f.includes('config')
+                );
+
+                const hasRefactoring = analysis.linesAdded > 0 && analysis.linesRemoved > 0 && 
+                    Math.abs(analysis.linesAdded - analysis.linesRemoved) < Math.max(analysis.linesAdded, analysis.linesRemoved) * 0.3;
+
+                if (hasNewFunction) analysis.operations.add('feature');
+                if (hasImports) analysis.operations.add('dependency');
+                if (hasTests) analysis.operations.add('test');
+                if (hasDocs) analysis.operations.add('docs');
+                if (hasConfig) analysis.operations.add('config');
+                if (hasRefactoring) analysis.operations.add('refactor');
+                if (analysis.linesRemoved > analysis.linesAdded * 2) analysis.operations.add('cleanup');
+                if (analysis.linesAdded > 0 && analysis.linesRemoved === 0) analysis.operations.add('addition');
+                if (analysis.linesRemoved > 0 && analysis.linesAdded === 0) analysis.operations.add('removal');
+            }
+
+            getComplexity(analysis) {
+                if (!analysis) return 'Low';
+                
+                const totalChanges = analysis.linesAdded + analysis.linesRemoved;
+                const fileCount = analysis.files.size;
+                
+                if (totalChanges > 100 || fileCount > 10) return 'High';
+                if (totalChanges > 30 || fileCount > 5) return 'Medium';
+                return 'Low';
+            }
+
+            generateMessages(analysis, tones) {
+                if (!analysis) {
+                    return [{
+                        title: "No changes detected",
+                        description: "Please paste a valid git diff to generate commit messages."
+                    }];
+                }
+
+                const messages = [];
+                const operations = Array.from(analysis.operations);
+                const files = Array.from(analysis.files);
+                const fileTypes = Array.from(analysis.fileTypes);
+
+                // Generate different types of messages based on operations
+                operations.forEach(op => {
+                    messages.push(...this.generateOperationMessages(op, analysis, tones));
+                });
+
+                // Add generic messages based on changes
+                messages.push(...this.generateGenericMessages(analysis, tones));
+
+                // Remove duplicates and return top suggestions
+                const uniqueMessages = Array.from(new Map(
+                    messages.map(msg => [msg.title, msg])
+                ).values());
+
+                return uniqueMessages.slice(0, 6);
+            }
+
+            generateOperationMessages(operation, analysis, tones) {
+                const messages = [];
+                const { descriptive, casual, epic } = tones;
+                const files = Array.from(analysis.files);
+                const mainFile = files[0] || 'files';
+
+                const templates = {
+                    feature: {
+                        formal: [`Add new ${mainFile} functionality`, `Implement feature in ${mainFile}`],
+                        casual: [`Add cool new stuff to ${mainFile}`, `New feature for ${mainFile} 🚀`],
+                        epic: [`⚡ UNLEASH: Game-changing ${mainFile} feature`, `🔥 POWER UP: Revolutionary ${mainFile} enhancement`]
+                    },
+                    refactor: {
+                        formal: [`Refactor ${mainFile} for better maintainability`, `Restructure ${mainFile} codebase`],
+                        casual: [`Clean up ${mainFile} code`, `Make ${mainFile} prettier ✨`],
+                        epic: [`⚡ TRANSFORM: ${mainFile} architecture overhaul`, `🔧 FORGE: Ultimate ${mainFile} refactoring`]
+                    },
+                    test: {
+                        formal: [`Add comprehensive tests for ${mainFile}`, `Implement test coverage for ${mainFile}`],
+                        casual: [`Add tests for ${mainFile}`, `Test the ${mainFile} stuff 🧪`],
+                        epic: [`🛡️ FORTIFY: Bulletproof ${mainFile} testing`, `⚡ SHIELD: Ultimate ${mainFile} test coverage`]
+                    },
+                    docs: {
+                        formal: [`Update documentation for ${mainFile}`, `Improve ${mainFile} documentation`],
+                        casual: [`Update docs`, `Better docs for ${mainFile} 📚`],
+                        epic: [`📚 ILLUMINATE: Epic ${mainFile} documentation`, `✨ ENLIGHTEN: Crystal-clear ${mainFile} docs`]
+                    }
+                };
+
+                const template = templates[operation];
+                if (template) {
+                    let selectedTemplate;
+                    if (epic > 60) selectedTemplate = template.epic;
+                    else if (casual > 60) selectedTemplate = template.casual;
+                    else selectedTemplate = template.formal;
+
+                    selectedTemplate.forEach(title => {
+                        messages.push({
+                            title,
+                            description: this.generateDescription(operation, analysis, tones)
+                        });
+                    });
+                }
+
+                return messages;
+            }
+
+            generateGenericMessages(analysis, tones) {
+                const messages = [];
+                const { descriptive, casual, epic } = tones;
+                const files = Array.from(analysis.files);
+                const complexity = this.getComplexity(analysis);
+
+                // Based on change patterns
+                if (analysis.linesAdded > analysis.linesRemoved) {
+                    if (epic > 70) {
+                        messages.push({
+                            title: `🚀 EXPAND: Epic ${files.length} file enhancement`,
+                            description: `Added ${analysis.linesAdded} lines of pure innovation across ${files.length} files`
+                        });
+                    } else if (casual > 50) {
+                        messages.push({
+                            title: `Add new stuff to ${files.length} files`,
+                            description: `+${analysis.linesAdded} lines of awesome code`
+                        });
+                    } else {
+                        messages.push({
+                            title: `Enhance functionality across ${files.length} files`,
+                            description: `Added ${analysis.linesAdded} lines with ${complexity.toLowerCase()} complexity changes`
+                        });
+                    }
+                }
+
+                // Conventional commit formats
+                const conventionalTypes = ['feat', 'fix', 'docs', 'style', 'refactor', 'test', 'chore'];
+                const primaryType = this.selectConventionalType(analysis);
+                
+                messages.push({
+                    title: `${primaryType}: ${this.getConventionalDescription(analysis, tones)}`,
+                    description: `Conventional commit format - ${analysis.linesAdded}+ ${analysis.linesRemoved}- across ${files.length} files`
+                });
+
+                return messages;
+            }
+
+            selectConventionalType(analysis) {
+                const operations = Array.from(analysis.operations);
+                
+                if (operations.includes('feature')) return 'feat';
+                if (operations.includes('test')) return 'test';
+                if (operations.includes('docs')) return 'docs';
+                if (operations.includes('refactor')) return 'refactor';
+                if (operations.includes('config')) return 'chore';
+                
+                return 'update';
+            }
+
+            getConventionalDescription(analysis, tones) {
+                const files = Array.from(analysis.files);
+                const mainFile = files[0]?.split('/').pop() || 'components';
+                
+                if (tones.casual > 60) {
+                    return `improve ${mainFile} with ${analysis.linesAdded} additions`;
+                } else if (tones.epic > 70) {
+                    return `revolutionize ${mainFile} architecture`;
+                } else {
+                    return `update ${mainFile} functionality`;
+                }
+            }
+
+            generateDescription(operation, analysis, tones) {
+                const descriptions = {
+                    feature: `Introduces new functionality with ${analysis.linesAdded} additions across ${analysis.files.size} files`,
+                    refactor: `Code restructuring affecting ${analysis.files.size} files with balanced changes`,
+                    test: `Enhanced test coverage with comprehensive testing improvements`,
+                    docs: `Documentation updates for better code understanding and maintenance`
+                };
+
+                return descriptions[operation] || `Modified ${analysis.files.size} files with ${analysis.linesAdded} additions and ${analysis.linesRemoved} deletions`;
+            }
+
+            analyzeDiff() {
+                const diffText = document.getElementById('diffInput').value;
+                this.diffAnalysis = this.parseDiff(diffText);
+                this.updateStats(this.diffAnalysis);
+            }
+
+            updateStats(analysis) {
+                if (!analysis) {
+                    document.getElementById('filesChanged').textContent = '0';
+                    document.getElementById('linesAdded').textContent = '0';
+                    document.getElementById('linesRemoved').textContent = '0';
+                    document.getElementById('complexity').textContent = 'Low';
+                    return;
+                }
+
+                document.getElementById('filesChanged').textContent = analysis.files.size;
+                document.getElementById('linesAdded').textContent = analysis.linesAdded;
+                document.getElementById('linesRemoved').textContent = analysis.linesRemoved;
+                document.getElementById('complexity').textContent = this.getComplexity(analysis);
+            }
+
+            generateCommitMessages() {
+                const loading = document.getElementById('loading');
+                const container = document.getElementById('suggestionsContainer');
+                
+                // Show loading state
+                loading.style.display = 'block';
+                container.style.display = 'none';
+                
+                // Get tone values
+                const tones = {
+                    descriptive: parseInt(document.getElementById('descriptiveSlider').value),
+                    casual: parseInt(document.getElementById('casualSlider').value),
+                    epic: parseInt(document.getElementById('epicSlider').value)
+                };
+
+                // Simulate processing time for better UX
+                setTimeout(() => {
+                    const messages = this.generateMessages(this.diffAnalysis, tones);
+                    this.displaySuggestions(messages);
+                    
+                    // Hide loading state
+                    loading.style.display = 'none';
+                    container.style.display = 'grid';
+                }, 1200);
+            }
+
+            displaySuggestions(messages) {
+                const container = document.getElementById('suggestionsContainer');
+                
+                if (!messages || messages.length === 0) {
+                    container.innerHTML = `
+                        <div class="suggestion-card">
+                            <div class="suggestion-title">🤔 No suggestions available</div>
+                            <div class="suggestion-description">
+                                Please provide a valid git diff to generate commit message suggestions.
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = messages.map((message, index) => `
+                    <div class="suggestion-card" onclick="commitGenerator.copyToClipboard('${this.escapeHtml(message.title)}', ${index})" 
+                         data-suggestion="${this.escapeHtml(message.title)}">
+                        <div class="suggestion-title">${message.title}</div>
+                        <div class="suggestion-description">${message.description}</div>
+                    </div>
+                `).join('');
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML.replace(/'/g, '&#39;');
+            }
+
+            async copyToClipboard(text, index) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    this.showCopyFeedback();
+                    
+                    // Add to history
+                    this.addToHistory(text);
+                    
+                    // Add visual feedback to the clicked card
+                    const cards = document.querySelectorAll('.suggestion-card');
+                    const clickedCard = cards[index];
+                    
+                    if (clickedCard) {
+                        clickedCard.style.background = 'var(--bg-primary)';
+                        clickedCard.style.borderColor = 'var(--success)';
+                        
+                        setTimeout(() => {
+                            clickedCard.style.background = '';
+                            clickedCard.style.borderColor = '';
+                        }, 2000);
+                    }
+                    
+                } catch (err) {
+                    console.error('Failed to copy text: ', err);
+                    // Fallback for browsers that don't support clipboard API
+                    const textArea = document.createElement('textarea');
+                    textArea.value = text;
+                    document.body.appendChild(textArea);
+                    textArea.focus();
+                    textArea.select();
+                    try {
+                        document.execCommand('copy');
+                        this.showCopyFeedback();
+                        this.addToHistory(text);
+                    } catch (fallbackErr) {
+                        console.error('Fallback copy failed: ', fallbackErr);
+                    }
+                    document.body.removeChild(textArea);
+                }
+            }
+
+            showCopyFeedback() {
+                const feedback = document.getElementById('copyFeedback');
+                feedback.classList.add('show');
+                
+                setTimeout(() => {
+                    feedback.classList.remove('show');
+                }, 3000);
+            }
+
+            addToHistory(message) {
+                let history = JSON.parse(localStorage.getItem('commitHistory') || '[]');
+                
+                // Add new message to beginning of array
+                history.unshift({
+                    message,
+                    timestamp: new Date().toISOString()
+                });
+                
+                // Keep only the last 10 items
+                history = history.slice(0, 10);
+                
+                localStorage.setItem('commitHistory', JSON.stringify(history));
+                this.loadHistory();
+            }
+
+            loadHistory() {
+                const historyItems = document.getElementById('historyItems');
+                const history = JSON.parse(localStorage.getItem('commitHistory') || '[]');
+                
+                if (history.length === 0) {
+                    historyItems.innerHTML = '<div class="history-item"><div class="history-message">No history yet</div></div>';
+                    return;
+                }
+                
+                historyItems.innerHTML = history.map(item => `
+                    <div class="history-item" onclick="commitGenerator.copyFromHistory('${this.escapeHtml(item.message)}')">
+                        <div class="history-message">${item.message}</div>
+                        <div class="history-date">${new Date(item.timestamp).toLocaleString()}</div>
+                    </div>
+                `).join('');
+            }
+
+            copyFromHistory(message) {
+                this.copyToClipboard(message.replace(/&#39;/g, "'"));
+            }
+        }
+
+        // Initialize the generator
+        const commitGenerator = new CommitMessageGenerator();
+
+        // Enhanced diff parsing with better pattern recognition
+        class AdvancedDiffAnalyzer {
+            static analyzeChangeContext(changes) {
+                const context = {
+                    hasErrorHandling: false,
+                    hasLogging: false,
+                    hasValidation: false,
+                    hasAsyncOperations: false,
+                    hasTypeAnnotations: false,
+                    hasSecurityChanges: false,
+                    hasPerformanceOptimizations: false,
+                    hasUIChanges: false,
+                    hasAPIChanges: false,
+                    hasDatabaseChanges: false
+                };
+
+                changes.forEach(change => {
+                    const content = change.content.toLowerCase();
+                    
+                    // Error handling patterns
+                    if (content.includes('try') || content.includes('catch') || content.includes('error') || 
+                        content.includes('exception') || content.includes('throw')) {
+                        context.hasErrorHandling = true;
+                    }
+                    
+                    // Logging patterns
+                    if (content.includes('log') || content.includes('console') || content.includes('debug') ||
+                        content.includes('print') || content.includes('trace')) {
+                        context.hasLogging = true;
+                    }
+                    
+                    // Validation patterns
+                    if (content.includes('validate') || content.includes('check') || content.includes('verify') ||
+                        content.includes('required') || content.includes('assert')) {
+                        context.hasValidation = true;
+                    }
+                    
+                    // Async patterns
+                    if (content.includes('async') || content.includes('await') || content.includes('promise') ||
+                        content.includes('then') || content.includes('callback')) {
+                        context.hasAsyncOperations = true;
+                    }
+                    
+                    // Type annotations
+                    if (content.includes(':') && (content.includes('string') || content.includes('number') || 
+                        content.includes('boolean') || content.includes('interface') || content.includes('type'))) {
+                        context.hasTypeAnnotations = true;
+                    }
+                    
+                    // Security patterns
+                    if (content.includes('auth') || content.includes('token') || content.includes('security') ||
+                        content.includes('encrypt') || content.includes('hash') || content.includes('permission')) {
+                        context.hasSecurityChanges = true;
+                    }
+                    
+                    // Performance patterns
+                    if (content.includes('cache') || content.includes('optimize') || content.includes('performance') ||
+                        content.includes('lazy') || content.includes('memo') || content.includes('debounce')) {
+                        context.hasPerformanceOptimizations = true;
+                    }
+                    
+                    // UI patterns
+                    if (content.includes('component') || content.includes('render') || content.includes('style') ||
+                        content.includes('css') || content.includes('html') || content.includes('ui')) {
+                        context.hasUIChanges = true;
+                    }
+                    
+                    // API patterns
+                    if (content.includes('api') || content.includes('endpoint') || content.includes('route') ||
+                        content.includes('request') || content.includes('response') || content.includes('http')) {
+                        context.hasAPIChanges = true;
+                    }
+                    
+                    // Database patterns
+                    if (content.includes('query') || content.includes('database') || content.includes('db') ||
+                        content.includes('sql') || content.includes('schema') || content.includes('migration')) {
+                        context.hasDatabaseChanges = true;
+                    }
+                });
+
+                return context;
+            }
+
+            static generateContextualMessages(analysis, context, tones) {
+                const messages = [];
+                const { descriptive, casual, epic } = tones;
+
+                // Generate messages based on detected contexts
+                if (context.hasErrorHandling) {
+                    if (epic > 70) {
+                        messages.push({
+                            title: "🛡️ FORTIFY: Bulletproof error handling system",
+                            description: "Enhanced error resilience with comprehensive exception management"
+                        });
+                    } else if (casual > 60) {
+                        messages.push({
+                            title: "Add better error handling",
+                            description: "Now it won't crash and burn 🔥"
+                        });
+                    } else {
+                        messages.push({
+                            title: "Implement comprehensive error handling",
+                            description: "Added robust exception management and error recovery mechanisms"
+                        });
+                    }
+                }
+
+                if (context.hasSecurityChanges) {
+                    if (epic > 70) {
+                        messages.push({
+                            title: "🔒 SECURE: Fort Knox-level protection upgrade",
+                            description: "Ultimate security enhancement with military-grade protection"
+                        });
+                    } else if (casual > 60) {
+                        messages.push({
+                            title: "Beef up security stuff 🔐",
+                            description: "Better auth and security measures"
+                        });
+                    } else {
+                        messages.push({
+                            title: "Enhance security and authentication",
+                            description: "Implemented improved security measures and access control"
+                        });
+                    }
+                }
+
+                if (context.hasPerformanceOptimizations) {
+                    if (epic > 70) {
+                        messages.push({
+                            title: "⚡ TURBO: Lightning-fast performance boost",
+                            description: "Unleashed supersonic speed with quantum optimizations"
+                        });
+                    } else if (casual > 60) {
+                        messages.push({
+                            title: "Make it faster ⚡",
+                            description: "Performance tweaks and optimizations"
+                        });
+                    } else {
+                        messages.push({
+                            title: "Optimize performance and efficiency",
+                            description: "Implemented caching and performance improvements"
+                        });
+                    }
+                }
+
+                return messages;
+            }
+        }
+
+        // Extend the generator with advanced analysis
+        const originalGenerateMessages = commitGenerator.generateMessages;
+        commitGenerator.generateMessages = function(analysis, tones) {
+            if (!analysis) {
+                return originalGenerateMessages.call(this, analysis, tones);
+            }
+
+            // Get contextual analysis
+            const context = AdvancedDiffAnalyzer.analyzeChangeContext(analysis.changes);
+            
+            // Generate base messages
+            const baseMessages = originalGenerateMessages.call(this, analysis, tones);
+            
+            // Add contextual messages
+            const contextualMessages = AdvancedDiffAnalyzer.generateContextualMessages(analysis, context, tones);
+            
+            // Combine and deduplicate
+            const allMessages = [...baseMessages, ...contextualMessages];
+            const uniqueMessages = Array.from(new Map(
+                allMessages.map(msg => [msg.title, msg])
+            ).values());
+
+            return uniqueMessages.slice(0, 8);
+        };
+
+        // Add keyboard shortcuts for power users
+        document.addEventListener('keydown', (e) => {
+            // Ctrl/Cmd + Enter to generate
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                commitGenerator.generateCommitMessages();
+            }
+            
+            // Ctrl/Cmd + 1-9 to copy suggestion by number
+            if ((e.ctrlKey || e.metaKey) && e.key >= '1' && e.key <= '9') {
+                e.preventDefault();
+                const index = parseInt(e.key) - 1;
+                const cards = document.querySelectorAll('.suggestion-card');
+                if (cards[index]) {
+                    const title = cards[index].dataset.suggestion;
+                    if (title) {
+                        commitGenerator.copyToClipboard(title.replace(/&#39;/g, "'"), index);
+                    }
+                }
+            }
+        });
+
+        // Add sample diff button for demo
+        function loadSampleDiff() {
+            const sampleDiff = `diff --git a/src/auth/AuthService.js b/src/auth/AuthService.js
+index 1234567..abcdefg 100644
+--- a/src/auth/AuthService.js
++++ b/src/auth/AuthService.js
+@@ -15,10 +15,25 @@ class AuthService {
+   async authenticate(credentials) {
+     if (!credentials.email) {
+       throw new Error('Email is required');
+     }
++    
++    if (!credentials.password) {
++      throw new Error('Password is required');
++    }
++    
++    // Add password strength validation
++    if (credentials.password.length < 8) {
++      throw new Error('Password must be at least 8 characters');
++    }
+     
+     try {
+       const response = await this.api.post('/auth/login', credentials);
++      
++      // Add security logging
++      console.log('Authentication successful for user:', credentials.email);
++      
+       return response.data;
+     } catch (error) {
++      console.error('Authentication failed:', error.message);
+       throw new Error('Authentication failed');
+     }
+   }
+
+diff --git a/src/components/LoginForm.jsx b/src/components/LoginForm.jsx
+index 2345678..bcdefgh 100644
+--- a/src/components/LoginForm.jsx
++++ b/src/components/LoginForm.jsx
+@@ -23,6 +23,12 @@ export default function LoginForm() {
+         />
+       </div>
+       
++      <div className="form-group">
++        <label htmlFor="remember">
++          <input type="checkbox" id="remember" {...register('remember')} />
++          Remember me
++        </label>
++      </div>
++      
+       <button 
+         type="submit" 
+        disabled={isSubmitting}`;
+
+            document.getElementById('diffInput').value = sampleDiff;
+            commitGenerator.analyzeDiff();
+        }
+
+        // Add sample diff button to controls
+        document.addEventListener('DOMContentLoaded', () => {
+            const controls = document.querySelector('.controls');
+            const sampleButton = document.createElement('button');
+            sampleButton.type = 'button';
+            sampleButton.className = 'generate-btn';
+            sampleButton.style.background = 'var(--secondary-gradient)';
+            sampleButton.style.marginTop = '16px';
+            sampleButton.innerHTML = '<i class="fas fa-file-code"></i> Load Sample Diff';
+            sampleButton.onclick = loadSampleDiff;
+            
+            controls.appendChild(sampleButton);
+        });
+
+        // Add auto-save functionality
+        let autoSaveTimer;
+        function autoSaveDiff() {
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                const diffContent = document.getElementById('diffInput').value;
+                if (diffContent.trim()) {
+                    sessionStorage.setItem('savedDiff', diffContent);
+                }
+            }, 2000);
+        }
+
+        // Load saved diff on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedDiff = sessionStorage.getItem('savedDiff');
+            if (savedDiff) {
+                document.getElementById('diffInput').value = savedDiff;
+                commitGenerator.analyzeDiff();
+            }
+            
+            // Add auto-save listener
+            document.getElementById('diffInput').addEventListener('input', autoSaveDiff);
+        });
+
+        console.log('🚀 Smart Commit Tool Loaded Successfully!');
+        console.log('💡 Pro Tips:');
+        console.log('   • Ctrl/Cmd + Enter: Generate messages');
+        console.log('   • Ctrl/Cmd + 1-8: Copy suggestion by number');
+        console.log('   • Your diff is auto-saved as you type');
+    </script>
+</body>
+</html>
